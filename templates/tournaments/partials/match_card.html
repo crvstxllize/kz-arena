@@ -1,31 +1,32 @@
+{% load team_media %}
 <article class="match-card match-card--{{ match.status }}">
   <div class="match-meta">
     <time datetime="{{ match.start_datetime|date:'c' }}" class="match-meta__date">{{ match.start_datetime|date:"d.m.Y" }}</time>
     <span class="match-meta__time">{{ match.start_datetime|date:"H:i" }}</span>
-    {% if match.tournament %}
+    {% if not compact and match.tournament %}
       <a href="{% url 'tournaments:tournament_detail' match.tournament.slug %}" class="match-meta__tournament">{{ match.tournament.name }}</a>
+    {% endif %}
+    {% if match.location_display %}
+      <p class="match-meta__location muted">{{ match.location_display }}</p>
     {% endif %}
   </div>
 
   <div class="match-teams">
+    {% with score=match.score_display %}
+      {% if score or match.status == 'upcoming' %}
+        <p class="score{% if match.status == 'live' %} score--live{% endif %}">{{ score|default:"0:0"|cut:" " }}</p>
+      {% endif %}
+    {% endwith %}
     <a class="match-teams__link" href="{% url 'matches:match_detail' match.id %}">
       <span class="match-team">
-        {% if match.home_team.logo %}
-          <img src="{{ match.home_team.logo.url }}" alt="Логотип {{ match.home_team.name }}" class="match-team__logo">
-        {% else %}
-          <span class="match-team__logo match-team__logo--placeholder" aria-hidden="true">{{ match.home_team.name|first|upper }}</span>
-        {% endif %}
+        <img src="{{ match.home_team|team_logo_url }}" alt="" class="match-team__logo">
         <span class="match-team__name">{{ match.home_team.name }}</span>
       </span>
 
       <span class="match-teams__vs">vs</span>
 
       <span class="match-team">
-        {% if match.away_team.logo %}
-          <img src="{{ match.away_team.logo.url }}" alt="Логотип {{ match.away_team.name }}" class="match-team__logo">
-        {% else %}
-          <span class="match-team__logo match-team__logo--placeholder" aria-hidden="true">{{ match.away_team.name|first|upper }}</span>
-        {% endif %}
+        <img src="{{ match.away_team|team_logo_url }}" alt="" class="match-team__logo">
         <span class="match-team__name">{{ match.away_team.name }}</span>
       </span>
     </a>
@@ -36,23 +37,10 @@
       <span class="news-pill">{{ match.get_kind_display }}</span>
       {% if match.discipline %}<span class="news-pill">{{ match.get_discipline_display }}</span>{% endif %}
       {% if match.is_example %}<span class="news-pill">Пример</span>{% endif %}
-      <span class="badge badge--{{ match.status }}">
-        {% if match.status == 'live' %}<span class="badge__dot" aria-hidden="true"></span>{% endif %}
-        {{ match.get_status_display }}
-      </span>
     </div>
-
-    <p class="score{% if match.status == 'live' %} score--live{% endif %}">
-      {% if match.score_display %}
-        {{ match.score_display }}
-      {% else %}
-        {{ match.city|default:match.venue|default:"Без счёта" }}
-      {% endif %}
-      {% if match.status == 'live' %}<span class="score__live-label">LIVE</span>{% endif %}
-    </p>
+    <span class="badge badge--{{ match.status }}">
+      {% if match.status == 'live' %}<span class="badge__dot" aria-hidden="true"></span>{% endif %}
+      {% if match.status == 'finished' %}Завершён{% else %}{{ match.get_status_display }}{% endif %}
+    </span>
   </div>
-
-  {% if match.location_display %}
-    <p class="muted">{{ match.location_display }}</p>
-  {% endif %}
 </article>

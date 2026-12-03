@@ -1,10 +1,10 @@
-﻿{% if breadcrumbs %}
-<nav class="breadcrumbs" aria-label="Breadcrumb">
+{% if breadcrumbs %}
+<nav class="breadcrumbs" aria-label="Хлебные крошки">
   <ol>
     {% for crumb in breadcrumbs %}
       <li>
         {% if crumb.url %}
-          <a href="{% url crumb.url %}">{{ crumb.label }}</a>
+          <a href="{% url crumb.url %}{% if crumb.kind %}?kind={{ crumb.kind|urlencode }}{% endif %}">{{ crumb.label }}</a>
         {% else %}
           <span aria-current="page">{{ crumb.label }}</span>
         {% endif %}

@@ -1,9 +1,11 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block content %}
 <section class="section dashboard-summary">
-  <h1>Dashboard</h1>
-  <p>Управление публикациями KZ Arena.</p>
+  <header>
+    <h1>Кабинет редактора</h1>
+    <p>Управление публикациями KZ Arena.</p>
+  </header>
 
   <div class="dashboard-metrics">
     <article class="metric-card">
@@ -32,13 +34,13 @@
     </article>
   </div>
 
-  <p>
+  <p class="dashboard-summary__links">
     <a href="{% url 'dashboard:article_list' %}" class="button">Перейти к статьям</a>
     <a href="{% url 'dashboard:team_list' %}" class="button button--secondary">Команды</a>
     <a href="{% url 'dashboard:tournament_list' %}" class="button button--secondary">Турниры</a>
     <a href="{% url 'dashboard:match_list' %}" class="button button--secondary">Матчи</a>
     {% if can_manage_users %}
-      <a href="{% url 'dashboard:user_list' %}" class="button button--secondary">Модерация пользователей</a>
+      <a href="{% url 'dashboard:user_list' %}" class="button button--secondary dashboard-summary__moderation">Модерация пользователей</a>
     {% endif %}
   </p>
 </section>

@@ -106,7 +106,7 @@ function initMobileMenu() {
     closeMenu();
   });
 
-  navMenu.querySelectorAll("a, button").forEach((link) => {
+  navMenu.querySelectorAll("a, button:not(#theme-toggle)").forEach((link) => {
     link.addEventListener("click", () => {
       closeMenu();
     });
@@ -180,21 +180,19 @@ function initThemeToggle() {
 
   const root = document.documentElement;
   const storageKey = "theme";
-  const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
-
-  const resolveTheme = () => {
-    const stored = window.localStorage.getItem(storageKey);
-    if (stored === "light" || stored === "dark") {
-      return stored;
-    }
-    if (media && media.matches) {
-      return "light";
-    }
-    return "dark";
-  };
-
+  let restoreTransitionsFrame;
   const applyTheme = (theme, persist) => {
-    root.dataset.theme = theme;
+    if (root.dataset.theme !== theme) {
+      root.classList.add("theme-changing");
+      root.dataset.theme = theme;
+      // Paint the new palette once before enabling hover transitions again.
+      cancelAnimationFrame(restoreTransitionsFrame);
+      restoreTransitionsFrame = requestAnimationFrame(() => {
+        restoreTransitionsFrame = requestAnimationFrame(() => root.classList.remove("theme-changing"));
+      });
+    }
+    const icon = document.getElementById("site-icon");
+    if (icon) icon.href = icon.dataset[theme];
     toggle.setAttribute("aria-checked", theme === "dark" ? "true" : "false");
     toggle.setAttribute("aria-label", theme === "dark" ? "Переключить на светлую тему" : "Переключить на тёмную тему");
     if (persist) {
@@ -202,7 +200,7 @@ function initThemeToggle() {
     }
   };
 
-  applyTheme(resolveTheme(), false);
+  applyTheme(root.dataset.theme, false);
 
   toggle.addEventListener("click", () => {
     const isDark = root.dataset.theme === "dark";
@@ -214,16 +212,6 @@ function initThemeToggle() {
       showToast("Темная тема включена", "info");
     }
   });
-
-  if (media && typeof media.addEventListener === "function") {
-    media.addEventListener("change", () => {
-      const stored = window.localStorage.getItem(storageKey);
-      if (stored === "light" || stored === "dark") {
-        return;
-      }
-      applyTheme(media.matches ? "light" : "dark", false);
-    });
-  }
 }
 
 function initNewsStripScroll() {
@@ -748,11 +736,11 @@ function initAuthFieldA11y() {
   document.querySelectorAll(".form-row").forEach((row) => {
     const input = row.querySelector("input, textarea, select");
     const error = row.querySelector(".field-error[id]");
-    if (!input || !error) {
-      return;
-    }
-    input.setAttribute("aria-invalid", "true");
-    input.setAttribute("aria-describedby", error.id);
+    if (!input) return;
+    const help = row.querySelector(".help-text[id]");
+    const descriptions = [help?.id, error?.id].filter(Boolean);
+    if (descriptions.length) input.setAttribute("aria-describedby", descriptions.join(" "));
+    if (error) input.setAttribute("aria-invalid", "true");
   });
 }
 

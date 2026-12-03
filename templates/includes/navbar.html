@@ -1,8 +1,9 @@
-﻿{% load user_groups %}
+{% load user_groups %}
 <header class="site-header" id="site-header">
   <div class="container header-inner">
-    <a href="{% url 'core:home' %}" class="brand">KZ Arena</a>
+    <a href="{% url 'core:home' %}" class="brand"><i aria-hidden="true"></i>KZ-arena</a>
 
+    <span class="mast-description">Новости спорта и киберспорта Казахстана</span>
     <button
       id="nav-toggle"
       class="nav-toggle"
@@ -19,34 +20,42 @@
       </span>
     </button>
 
-    <nav class="site-nav" aria-label="Основная навигация">
+
+  </div>
+  <div class="nav-band"><nav class="site-nav container" aria-label="Основная навигация">
       <div id="nav-menu" class="nav-menu">
         <ul class="nav-menu__primary">
           <li><a href="{% url 'core:home' %}" class="{% if request.resolver_match.namespace == 'core' and request.resolver_match.url_name == 'home' %}is-active{% endif %}">Главная</a></li>
-          <li><a href="{% url 'articles:news_list' %}" class="{% if request.resolver_match.namespace == 'articles' %}is-active{% endif %}">Новости</a></li>
+          <li><a href="{% url 'articles:news_list' %}" class="{% if request.resolver_match.namespace == 'articles' and not request.GET.kind %}is-active{% endif %}">Новости</a></li>
+          <li><a href="{% url 'articles:news_list' %}?kind=sport" {% if request.GET.kind == 'sport' and request.resolver_match.namespace == 'articles' %}class="is-active"{% endif %}>Спорт</a></li>
+          <li><a href="{% url 'articles:news_list' %}?kind=esport" {% if request.GET.kind == 'esport' and request.resolver_match.namespace == 'articles' %}class="is-active"{% endif %}>Киберспорт</a></li>
           <li><a href="{% url 'teams:team_list' %}" class="{% if request.resolver_match.namespace == 'teams' %}is-active{% endif %}">Команды</a></li>
           <li><a href="{% url 'tournaments:tournament_list' %}" class="{% if request.resolver_match.namespace == 'tournaments' %}is-active{% endif %}">Турниры</a></li>
           <li><a href="{% url 'matches:match_list' %}" class="{% if request.resolver_match.namespace == 'matches' %}is-active{% endif %}">Матчи</a></li>
           <li><a href="{% url 'core:about' %}" class="{% if request.resolver_match.namespace == 'core' and request.resolver_match.url_name == 'about' %}is-active{% endif %}">О проекте</a></li>
         </ul>
+        <form class="mast-search" method="get" action="{% url 'articles:news_list' %}" role="search">
+          <input type="search" name="q" placeholder="Поиск по новостям" aria-label="Поиск по новостям">
+          <button aria-label="Найти"><span aria-hidden="true"></span></button>
+        </form>
 
         <div class="nav-menu__actions">
           {% if user.is_authenticated %}
             {% if user.is_staff or user|has_group:'Editors' %}
-              <a href="{% url 'dashboard:index' %}" class="{% if request.resolver_match.namespace == 'dashboard' %}is-active{% endif %}">Dashboard</a>
+              <a href="{% url 'dashboard:index' %}" class="nav-account-action {% if request.resolver_match.namespace == 'dashboard' %}is-active{% endif %}">Кабинет редактора</a>
             {% endif %}
           {% endif %}
 
           {% if user.is_authenticated %}
-            <a href="{% url 'accounts:profile' %}" class="{% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'profile' %}is-active{% endif %}">Профиль</a>
+            <a href="{% url 'accounts:profile' %}" class="nav-account-action {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'profile' %}is-active{% endif %}">Профиль</a>
             <form method="post" action="{% url 'accounts:logout' %}" class="nav-logout-form">
               {% csrf_token %}
               <input type="hidden" name="next" value="{% url 'core:home' %}">
-              <button type="submit" class="nav-logout-button">Выйти</button>
+              <button type="submit" class="nav-logout-button nav-account-action">Выйти</button>
             </form>
           {% else %}
-            <a href="{% url 'accounts:login' %}" class="{% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'login' %}is-active{% endif %}">Войти</a>
-            <a href="{% url 'accounts:register' %}" class="{% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'register' %}is-active{% endif %}">Регистрация</a>
+            <a href="{% url 'accounts:login' %}" class="nav-account-action {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'login' %}is-active{% endif %}">Войти</a>
+            <a href="{% url 'accounts:register' %}" class="nav-account-action {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'register' %}is-active{% endif %}">Регистрация</a>
           {% endif %}
 
           <div class="theme-toggle-item">

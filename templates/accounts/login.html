@@ -1,38 +1,4 @@
-﻿{% extends "accounts/auth_layout.html" %}
-
-{% block auth_title %}Вход{% endblock %}
-{% block auth_subtitle %}<p>Войдите в аккаунт KZ Arena.</p>{% endblock %}
-{% block auth_content %}
-<form method="post" class="auth-form auth-form--premium" novalidate>
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ next }}">
-
-  {% if form.non_field_errors %}
-  <div class="alert-block alert-block--error" role="alert">
-    {% for error in form.non_field_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-  </div>
-  {% endif %}
-
-  {% for field in form %}
-    <div class="form-row {% if field.errors %}has-error{% endif %}">
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-      {% if field.field.widget.input_type == "password" %}
-      <div class="password-field">
-        {{ field }}
-        <button type="button" class="password-toggle" data-password-toggle data-target-id="{{ field.id_for_label }}" aria-label="Показать пароль">Показать</button>
-      </div>
-      {% else %}
-        {{ field }}
-      {% endif %}
-      {% for error in field.errors %}<p id="{{ field.id_for_label }}-error" class="field-error">{{ error }}</p>{% endfor %}
-    </div>
-  {% endfor %}
-
-  <button type="submit" class="button">Войти</button>
-</form>
-
-<div class="auth-links">
-  <a href="{% url 'accounts:register' %}">Регистрация</a>
-  <a href="{% url 'accounts:password_reset' %}">Забыли пароль?</a>
-</div>
-{% endblock %}
+{% extends "accounts/access_form.html" %}
+{% block auth_title %}Вход в KZ-arena{% endblock %}
+{% block submit_text %}Войти{% endblock %}
+{% block access_links %}<p class="access-recovery"><a href="{% url 'accounts:password_reset' %}">Забыли пароль?</a></p>{% endblock %}

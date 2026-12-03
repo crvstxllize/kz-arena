@@ -1,11 +1,10 @@
-﻿from django.db.models import Count, Q
+from django.utils import timezone
 from django.shortcuts import render
 
 from articles.models import Article
-from interactions.models import Reaction
+from tournaments.models import Match
 
 PUBLIC_NEWS_ORDERING = ("-published_at", "-created_at", "-id")
-TOP_NEWS_ORDERING = ("-likes_count", "-published_at", "-created_at", "-id")
 
 
 def home(request):
@@ -21,15 +20,11 @@ def home(request):
         or published.order_by(*PUBLIC_NEWS_ORDERING).first()
     )
 
-    top_items = (
-        published.annotate(
-            likes_count=Count(
-                "reactions",
-                filter=Q(reactions__type=Reaction.TYPE_LIKE),
-            )
-        )
-        .order_by(*TOP_NEWS_ORDERING)[:6]
-    )
+    matches = Match.objects.select_related("home_team", "away_team", "tournament")
+    upcoming = matches.filter(status=Match.STATUS_UPCOMING, start_datetime__gte=timezone.now())
+    recent = matches.filter(status=Match.STATUS_FINISHED).order_by("-start_datetime", "-pk")
+    match_items = list(upcoming.order_by("start_datetime", "pk")[:3])
+    match_items.extend(recent[:3 - len(match_items)])
 
     latest_qs = published.order_by(*PUBLIC_NEWS_ORDERING)
     if main_featured:
@@ -41,7 +36,7 @@ def home(request):
         "core/home.html",
         {
             "main_featured": main_featured,
-            "top_items": top_items,
+            "match_items": match_items,
             "latest_news": latest_news,
             "page_title": "Главная",
             "page_description": "KZ Arena: новости спорта и киберспорта Казахстана.",

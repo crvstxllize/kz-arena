@@ -1,19 +1,14 @@
-﻿{% extends "base.html" %}
+﻿{% extends "dashboard/section_base.html" %}
 
-{% block content %}
-<section class="section">
-  <div class="section-head">
-    <h1>Статьи</h1>
-    <div class="dashboard-actions">
-      <a href="{% url 'dashboard:team_list' %}" class="button button--secondary">Команды</a>
-      <a href="{% url 'dashboard:tournament_list' %}" class="button button--secondary">Турниры</a>
-      {% if can_manage_users %}
-        <a href="{% url 'dashboard:user_list' %}" class="button button--secondary">Пользователи</a>
-      {% endif %}
-      <a href="{% url 'dashboard:article_create' %}" class="button">Создать статью</a>
-    </div>
+{% block section_heading %}Статьи{% endblock %}
+
+{% block section_actions %}
+  <div class="editor-panel__actions">
+    <a href="{% url 'dashboard:article_create' %}" class="button">Создать статью</a>
   </div>
+{% endblock %}
 
+{% block section_content %}
   {% include "includes/dashboard_search_bar.html" with action_url=request.path query_value=query placeholder="Поиск по slug / названию" aria_label="Поиск статьи" input_aria_label="Поиск статьи" search_url=search_url reset_url=reset_url %}
 
   {% if page_obj.object_list %}
@@ -62,17 +57,19 @@
               {% endif %}
             </td>
             <td>{{ article.updated_at|date:"d.m.Y H:i" }}</td>
-            <td class="dashboard-actions dash-row-actions">
-              <a href="{% url 'dashboard:article_edit' article.pk %}" class="button button--small dash-btn dash-btn--row dash-btn--edit">Редактировать</a>
+            <td>
+              <div class="dashboard-actions dash-row-actions">
+                <a href="{% url 'dashboard:article_edit' article.pk %}" class="button button--small dash-btn dash-btn--row dash-btn--edit">Редактировать</a>
 
-              <form method="post" action="{% url 'dashboard:article_toggle_status' article.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="button button--small button--secondary dash-btn dash-btn--row dash-btn--toggle">
-                  {% if article.status == 'published' %}Снять с публикации{% else %}Опубликовать{% endif %}
-                </button>
-              </form>
+                <form method="post" action="{% url 'dashboard:article_toggle_status' article.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="button button--small button--secondary dash-btn dash-btn--row dash-btn--toggle">
+                    {% if article.status == 'published' %}Снять с публикации{% else %}Опубликовать{% endif %}
+                  </button>
+                </form>
 
-              <a href="{% url 'dashboard:article_delete' article.pk %}" class="button button--small button--danger dash-btn dash-btn--row dash-btn--delete">Удалить</a>
+                <a href="{% url 'dashboard:article_delete' article.pk %}" class="button button--small button--danger dash-btn dash-btn--row dash-btn--delete">Удалить</a>
+              </div>
             </td>
           </tr>
           {% endfor %}
@@ -94,5 +91,4 @@
   {% else %}
     <p class="muted">Данные отсутствуют.</p>
   {% endif %}
-</section>
 {% endblock %}

@@ -1,21 +1,22 @@
 ﻿{% extends "base.html" %}
 
 {% block content %}
+<header class="edition-head"><h1>{{ page_title }}</h1><span class="edition-rule"></span></header>
 <section class="section section-filters" aria-label="Фильтры турниров">
-  <h1>Турниры</h1>
   <p>Календарь и статус текущих и предстоящих турниров.</p>
   <div class="message message--warning tournament-notice" role="status">
     Раздел работает в тестовом режиме и скоро вступит в действие.
   </div>
 
-  <form method="get" class="news-filters tournament-filters">
+  <form method="get" class="filter-panel news-filters tournament-filters">
     <div class="filter-group" role="radiogroup" aria-label="Тип турниров">
+        <span class="panel-legend" aria-hidden="true">Тип турниров</span>
       <label class="filter-chip {% if not current_filters.kind %}is-active{% endif %}"><input type="radio" name="kind" value="" {% if not current_filters.kind %}checked{% endif %}>Все</label>
       <label class="filter-chip {% if current_filters.kind == 'sport' %}is-active{% endif %}"><input type="radio" name="kind" value="sport" {% if current_filters.kind == 'sport' %}checked{% endif %}>Спорт</label>
       <label class="filter-chip {% if current_filters.kind == 'esport' %}is-active{% endif %}"><input type="radio" name="kind" value="esport" {% if current_filters.kind == 'esport' %}checked{% endif %}>Киберспорт</label>
     </div>
 
-    <div class="filter-group filter-group--selects">
+    <div class="panel-fields">
       <div class="filter-field">
         <label class="filter-label" for="discipline">Дисциплина</label>
         <select class="filter-select" id="discipline" name="discipline">
@@ -34,9 +35,9 @@
   </form>
 </section>
 
-<section class="section">
+<section class="catalog-results">
   {% if page_obj.object_list %}
-    <div class="entity-grid">
+    <div class="edition-grid">
       {% for tournament in page_obj.object_list %}
         <article class="entity-card entity-card--plain{% if tournament.status == 'finished' %} entity-card--finished{% endif %}">
           <div class="entity-card__body">

@@ -1,6 +1,6 @@
-﻿{% load news_media %}
+{% load news_media %}
 <article class="news-card{% if card_variant %} news-card--{{ card_variant }}{% endif %}" data-kind="{{ item.kind|default:'sport' }}" data-discipline="{{ item.discipline|default:'' }}">
-  <a href="{{ item.get_absolute_url }}" class="news-card__media-link" aria-label="Открыть новость: {{ item.title }}">
+  <a href="{{ item.get_absolute_url }}{% if desk %}?kind={{ desk|urlencode }}{% endif %}" class="news-card__media-link" aria-label="Открыть новость: {{ item.title }}">
     <img
       src="{{ item|news_image }}"
       data-fallback-src="{{ item|news_placeholder }}"
@@ -22,7 +22,7 @@
     </div>
 
     <h3 class="news-card__title">
-      <a href="{{ item.get_absolute_url }}">{{ item.title }}</a>
+      <a href="{{ item.get_absolute_url }}{% if desk %}?kind={{ desk|urlencode }}{% endif %}">{{ item.title }}</a>
     </h3>
 
     <p class="news-card__excerpt">
@@ -33,6 +33,6 @@
       {% endif %}
     </p>
 
-    <a href="{{ item.get_absolute_url }}" class="news-card__read-more" aria-label="Читать новость: {{ item.title }}">Читать</a>
+    <a href="{{ item.get_absolute_url }}{% if desk %}?kind={{ desk|urlencode }}{% endif %}" class="news-card__read-more" aria-label="Читать новость: {{ item.title }}">Читать</a>
   </div>
 </article>

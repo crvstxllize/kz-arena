@@ -1,123 +1,80 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block content %}
 <section class="news-hub">
-  <div class="news-hub__top">
-    <article class="section section-featured">
-      <h2 class="section-title">Главное</h2>
-      {% if featured %}
-        {% include "includes/news_card.html" with item=featured card_variant="featured" %}
-      {% else %}
-        <p class="muted">Новостей пока нет.</p>
-      {% endif %}
-    </article>
+  <header class="edition-head"><h1>{{ page_title }}</h1><span class="edition-rule"></span></header>
+  <section class="section section-filters section-filters--wide" aria-label="Фильтры новостей">
+    <form method="get" class="filter-panel desk-filters" id="news-filters-form" data-news-filters>
+      {% if section_kind %}<input type="hidden" name="kind" value="{{ section_kind }}">{% endif %}
+      <div class="desk-filter-options">
+        <h2 class="section-title">Фильтры</h2>
+        <div class="desk-selects">
+          <div class="filter-field">
+            <label class="filter-label" for="discipline-filter">Дисциплина</label>
+            <select id="discipline-filter" class="filter-select" name="discipline">
+              <option value="">Все</option>
+              <option value="football" {% if current_filters.discipline == 'football' %}selected{% endif %}>Футбол</option>
+              <option value="basketball" {% if current_filters.discipline == 'basketball' %}selected{% endif %}>Баскетбол</option>
+              <option value="cs2" {% if current_filters.discipline == 'cs2' %}selected{% endif %}>CS2</option>
+              <option value="dota2" {% if current_filters.discipline == 'dota2' %}selected{% endif %}>Dota 2</option>
+              <option value="pubg" {% if current_filters.discipline == 'pubg' %}selected{% endif %}>PUBG</option>
+            </select>
+          </div>
 
-    <aside class="section section-top-day" aria-labelledby="top-day-title">
-      <div class="section-head">
-        <h2 id="top-day-title" class="section-title">Топ новостей</h2>
+          <div class="filter-field">
+            <label class="filter-label" for="category-filter">Категория</label>
+            <select id="category-filter" class="filter-select" name="category">
+              <option value="">Все</option>
+              {% for category in categories %}
+                <option value="{{ category.slug }}" {% if current_filters.category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label class="filter-label" for="tag-filter">Тег</label>
+            <select id="tag-filter" class="filter-select" name="tag">
+              <option value="">Все</option>
+              {% for tag in tags %}
+                <option value="{{ tag.slug }}" {% if current_filters.tag == tag.slug %}selected{% endif %}>{{ tag.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label class="filter-label" for="sort-filter">Сортировка</label>
+            <select id="sort-filter" class="filter-select" name="ordering">
+              <option value="new" {% if current_filters.ordering == 'new' %}selected{% endif %}>Новые</option>
+              <option value="popular" {% if current_filters.ordering == 'popular' %}selected{% endif %}>Популярные</option>
+            </select>
+          </div>
+        </div>
       </div>
-      {% if top_items %}
-      <ol class="top-list">
-        {% for item in top_items %}
-          {% include "includes/news_top_item.html" with item=item %}
-        {% endfor %}
-      </ol>
-      {% else %}
-      <p class="muted">Новостей пока нет.</p>
-      {% endif %}
-    </aside>
-  </div>
-
-  <section class="section section-filters" aria-label="Фильтры новостей">
-    <h2 class="section-title">Фильтры</h2>
-
-    <form method="get" class="news-filters" id="news-filters-form" data-news-filters>
-      <div class="filter-group search-autocomplete" data-autocomplete-root>
-        <input
-          id="news-search-input"
-          class="filter-input"
-          type="search"
-          name="q"
-          placeholder="Поиск по новостям"
-          value="{{ current_filters.q }}"
-          aria-label="Поиск по новостям"
-          autocomplete="off"
-          data-autocomplete-input
-          data-search-url="{% url 'articles:news_search' %}"
-        >
-        <div class="search-autocomplete__panel" data-autocomplete-list hidden></div>
-      </div>
-
-      <div class="filter-group" role="radiogroup" aria-label="Тип новостей">
-        <label class="filter-chip {% if not current_filters.kind %}is-active{% endif %}">
-          <input type="radio" name="kind" value="" {% if not current_filters.kind %}checked{% endif %}>Все
-        </label>
-        <label class="filter-chip {% if current_filters.kind == 'sport' %}is-active{% endif %}">
-          <input type="radio" name="kind" value="sport" {% if current_filters.kind == 'sport' %}checked{% endif %}>Спорт
-        </label>
-        <label class="filter-chip {% if current_filters.kind == 'esport' %}is-active{% endif %}">
-          <input type="radio" name="kind" value="esport" {% if current_filters.kind == 'esport' %}checked{% endif %}>Киберспорт
-        </label>
-      </div>
-
-      <div class="filter-group filter-group--selects">
-        <div class="filter-field">
-          <label class="filter-label" for="discipline-filter">Дисциплина</label>
-          <select id="discipline-filter" class="filter-select" name="discipline">
-            <option value="">Все</option>
-            <option value="football" {% if current_filters.discipline == 'football' %}selected{% endif %}>Футбол</option>
-            <option value="basketball" {% if current_filters.discipline == 'basketball' %}selected{% endif %}>Баскетбол</option>
-            <option value="cs2" {% if current_filters.discipline == 'cs2' %}selected{% endif %}>CS2</option>
-            <option value="dota2" {% if current_filters.discipline == 'dota2' %}selected{% endif %}>Dota 2</option>
-            <option value="pubg" {% if current_filters.discipline == 'pubg' %}selected{% endif %}>PUBG</option>
-          </select>
+      <div class="desk-filter-search">
+        <div class="search-autocomplete" data-autocomplete-root>
+          <input id="news-search-input" class="filter-input" type="search" name="q"
+                 value="{{ current_filters.q }}" placeholder="{{ search_label }}" aria-label="{{ search_label }}"
+                 autocomplete="off" data-autocomplete-input
+                 data-search-url="{% url 'articles:news_search' %}{% if section_kind %}?kind={{ section_kind }}{% endif %}">
+          <div class="search-autocomplete__panel" data-autocomplete-list hidden></div>
         </div>
-
-        <div class="filter-field">
-          <label class="filter-label" for="category-filter">Категория</label>
-          <select id="category-filter" class="filter-select" name="category">
-            <option value="">Все</option>
-            {% for category in categories %}
-              <option value="{{ category.slug }}" {% if current_filters.category == category.slug %}selected{% endif %}>{{ category.name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="filter-field">
-          <label class="filter-label" for="tag-filter">Тег</label>
-          <select id="tag-filter" class="filter-select" name="tag">
-            <option value="">Все</option>
-            {% for tag in tags %}
-              <option value="{{ tag.slug }}" {% if current_filters.tag == tag.slug %}selected{% endif %}>{{ tag.name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="filter-field">
-          <label class="filter-label" for="sort-filter">Сортировка</label>
-          <select id="sort-filter" class="filter-select" name="ordering">
-            <option value="new" {% if current_filters.ordering == 'new' %}selected{% endif %}>Новые</option>
-            <option value="popular" {% if current_filters.ordering == 'popular' %}selected{% endif %}>Популярные</option>
-          </select>
-        </div>
-
         <div class="filter-actions">
           <button type="submit" class="button button--small">Применить</button>
-          <a href="{% url 'articles:news_list' %}" class="button button--secondary button--small">Сбросить фильтры</a>
+          <a href="{% url 'articles:news_list' %}{% if section_kind %}?kind={{ section_kind }}{% endif %}" class="button button--secondary button--small">Сбросить</a>
         </div>
       </div>
     </form>
   </section>
 
-  <section class="section section-all-news">
+  <section class="catalog-results">
     <div class="section-head">
-      <h2 class="section-title">Все новости</h2>
+      <h2 class="section-title">Публикации</h2>
     </div>
 
     {% if page_obj.object_list %}
-      <div id="news-grid" class="news-grid news-grid--portal news-grid--stable" aria-live="polite">
+      <div id="news-grid" class="edition-grid" aria-live="polite">
         {% for item in page_obj.object_list %}
-          {% include "includes/news_card.html" with item=item card_variant="standard" %}
+          {% include "includes/news_card.html" with item=item desk=current_filters.kind %}
         {% endfor %}
       </div>
 

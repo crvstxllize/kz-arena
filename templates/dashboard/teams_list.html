@@ -1,40 +1,41 @@
-{% extends "base.html" %}
+{% extends "dashboard/section_base.html" %}
 
-{% block content %}
-<section class="section">
-  <div class="section-head">
-    <h1>Команды</h1>
-    <div class="dashboard-actions">
-      <a href="{% url 'dashboard:article_list' %}" class="button button--secondary">Статьи</a>
-      <a href="{% url 'dashboard:tournament_list' %}" class="button button--secondary">Турниры</a>
-      <a href="{% url 'dashboard:match_list' %}" class="button button--secondary">Матчи</a>
-      {% if can_manage_users %}
-        <a href="{% url 'dashboard:user_list' %}" class="button button--secondary">Пользователи</a>
-      {% endif %}
-      <a href="{% url 'dashboard:team_create' %}" class="button">Создать команду</a>
-    </div>
+{% block section_heading %}Команды{% endblock %}
+
+{% block section_actions %}
+  <div class="editor-panel__actions">
+    <a href="{% url 'dashboard:team_create' %}" class="button">Создать команду</a>
   </div>
+{% endblock %}
 
-  {% include "includes/dashboard_search_bar.html" with action_url=request.path query_value=query placeholder="Поиск по названию / slug / городу" aria_label="Поиск команды" input_aria_label="Поиск команды" reset_url=reset_url %}
-
-  <form method="get" class="dashboard-actions" style="margin-bottom: 0.75rem;">
-    {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
-    <label class="filter-label" for="kind">Тип</label>
-    <select class="filter-select" id="kind" name="kind">
-      <option value="">Все</option>
-      {% for value, label in kind_choices %}
-        <option value="{{ value }}" {% if current_filters.kind == value %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <label class="filter-label" for="discipline">Дисциплина</label>
-    <select class="filter-select" id="discipline" name="discipline">
-      <option value="">Все</option>
-      {% for value, label in discipline_choices %}
-        <option value="{{ value }}" {% if current_filters.discipline == value %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <button type="submit" class="button button--secondary button--small dash-btn">Фильтр</button>
-    <a href="{{ reset_url }}" class="button button--small dash-btn">Сбросить</a>
+{% block section_content %}
+  <form method="get" class="filter-panel editor-filters" aria-label="Фильтры">
+    <div class="filter-field panel-query">
+      <label class="filter-label" for="dashboard-query">Поиск</label>
+      <input id="dashboard-query" class="filter-input" type="search" name="q" value="{{ query }}" placeholder="Поиск по названию / slug / городу">
+    </div>
+    <div class="filter-field">
+      <label class="filter-label" for="kind">Тип</label>
+      <select class="filter-select" id="kind" name="kind">
+        <option value="">Все</option>
+        {% for value, label in kind_choices %}
+          <option value="{{ value }}" {% if current_filters.kind == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-field">
+      <label class="filter-label" for="discipline">Дисциплина</label>
+      <select class="filter-select" id="discipline" name="discipline">
+        <option value="">Все</option>
+        {% for value, label in discipline_choices %}
+          <option value="{{ value }}" {% if current_filters.discipline == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="button">Применить</button>
+      <a href="{{ reset_url }}" class="button button--secondary">Сбросить</a>
+    </div>
   </form>
 
   {% if page_obj.object_list %}
@@ -68,9 +69,11 @@
                 {% endif %}
               </td>
               <td>{{ team.updated_at|date:"d.m.Y H:i" }}</td>
-              <td class="dashboard-actions dash-row-actions">
-                <a href="{% url 'dashboard:team_edit' team.pk %}" class="button button--small dash-btn dash-btn--row dash-btn--edit">Редактировать</a>
-                <a href="{% url 'dashboard:team_delete' team.pk %}" class="button button--small button--danger dash-btn dash-btn--row dash-btn--delete">Удалить</a>
+              <td>
+                <div class="dashboard-actions dash-row-actions">
+                  <a href="{% url 'dashboard:team_edit' team.pk %}" class="button button--small dash-btn dash-btn--row dash-btn--edit">Редактировать</a>
+                  <a href="{% url 'dashboard:team_delete' team.pk %}" class="button button--small button--danger dash-btn dash-btn--row dash-btn--delete">Удалить</a>
+                </div>
               </td>
             </tr>
           {% endfor %}
@@ -92,5 +95,4 @@
   {% else %}
     <p class="muted">Команды не найдены.</p>
   {% endif %}
-</section>
 {% endblock %}

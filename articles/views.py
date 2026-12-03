@@ -1,4 +1,4 @@
-﻿from django.core.paginator import Paginator
+from django.core.paginator import Paginator
 from django.db.models import Avg, Count, F, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -12,7 +12,6 @@ from .models import Article
 
 PUBLIC_NEWS_ORDERING = ("-published_at", "-created_at", "-id")
 PUBLIC_POPULAR_ORDERING = ("-views_count", "-published_at", "-created_at", "-id")
-TOP_NEWS_ORDERING = ("-likes_count", "-published_at", "-created_at", "-id")
 
 
 def _base_published_queryset():
@@ -71,22 +70,6 @@ def news_list(request):
 
     queryset = queryset.distinct()
 
-    featured = (
-        _order_public_news(_base_published_queryset().filter(is_featured=True)).first()
-        or _order_public_news(_base_published_queryset()).first()
-    )
-
-    top_items = list(
-        _base_published_queryset()
-        .annotate(
-            likes_count=Count(
-                "reactions",
-                filter=Q(reactions__type=Reaction.TYPE_LIKE),
-            )
-        )
-        .order_by(*TOP_NEWS_ORDERING)[:6]
-    )
-
     paginator = Paginator(queryset, 9)
     page_obj = paginator.get_page(request.GET.get("page"))
 
@@ -94,6 +77,7 @@ def news_list(request):
     query_params.pop("page", None)
     pagination_query = query_params.urlencode()
 
+    section_title = dict(Article.CONTENT_KIND_CHOICES).get(kind, "Новости")
     current_filters = {
         "q": q,
         "kind": kind,
@@ -107,10 +91,13 @@ def news_list(request):
         request,
         "articles/news_list.html",
         {
-            "page_title": "Новости",
+            "page_title": section_title,
+            "section_kind": kind if kind in {Article.KIND_SPORT, Article.KIND_ESPORT} else "",
+            "search_label": {
+                Article.KIND_SPORT: "Поиск в новостях спорта",
+                Article.KIND_ESPORT: "Поиск в новостях киберспорта",
+            }.get(kind, "Поиск по всем новостям"),
             "page_description": "Главные новости спорта и киберспорта Казахстана.",
-            "featured": featured,
-            "top_items": top_items,
             "page_obj": page_obj,
             "categories": Category.objects.order_by("name"),
             "tags": Tag.objects.order_by("name"),
@@ -118,7 +105,7 @@ def news_list(request):
             "pagination_query": pagination_query,
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},
-                {"label": "Новости", "url": None},
+                {"label": section_title, "url": None},
             ],
         },
     )
@@ -145,6 +132,8 @@ def news_detail(request, slug):
 
     related_items = _order_public_news(related.distinct())[:4]
 
+    source_kind = request.GET.get("kind")
+    desk = article.kind if source_kind == article.kind else None
     reaction_counts = Reaction.objects.filter(article=article).aggregate(
         likes=Count("id", filter=Q(type=Reaction.TYPE_LIKE)),
         dislikes=Count("id", filter=Q(type=Reaction.TYPE_DISLIKE)),
@@ -215,7 +204,7 @@ def news_detail(request, slug):
             "page_description": article.excerpt or article.title,
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},
-                {"label": "Новости", "url": "articles:news_list"},
+                {"label": article.get_kind_display() if desk else "Новости", "url": "articles:news_list", "kind": desk},
                 {"label": article.title, "url": None},
             ],
         },
@@ -228,8 +217,13 @@ def news_search(request):
     if not q:
         return JsonResponse({"ok": True, "data": {"results": []}})
 
+    kind = request.GET.get("kind", "")
+    scoped = kind in {Article.KIND_SPORT, Article.KIND_ESPORT}
+    queryset = _base_published_queryset()
+    if scoped:
+        queryset = queryset.filter(kind=kind)
     results = (
-        _base_published_queryset()
+        queryset
         .filter(
             Q(title__icontains=q)
             | Q(excerpt__icontains=q)
@@ -246,7 +240,7 @@ def news_search(request):
                 "results": [
                     {
                         "title": item.title,
-                        "url": item.get_absolute_url(),
+                        "url": item.get_absolute_url() + (f"?kind={kind}" if scoped else ""),
                         "published_at": (
                             item.published_at.isoformat() if item.published_at else None
                         ),

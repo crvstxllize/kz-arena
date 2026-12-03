@@ -1,14 +1,13 @@
-﻿{% load static %}
+{% load static %}
 <!doctype html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}{% if page_title %}{{ page_title }} | {% endif %}KZ Arena{% endblock %}</title>
   <meta name="description" content="{% if page_description %}{{ page_description }}{% else %}Портал новостей KZ Arena{% endif %}">
-  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/kz-arena-favicon-32.png' %}?v=2">
-  <link rel="icon" type="image/svg+xml" sizes="any" href="{% static 'img/kz-arena-favicon.svg' %}?v=2">
-  <link rel="shortcut icon" href="{% static 'img/kz-arena-favicon-32.png' %}?v=2">
+  <link id="site-icon" rel="icon" type="image/svg+xml" href="{% static 'img/kz-arena-favicon-light.svg' %}"
+        data-light="{% static 'img/kz-arena-favicon-light.svg' %}" data-dark="{% static 'img/kz-arena-favicon.svg' %}?v=4">
   <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/kz-arena-favicon-180.png' %}?v=2">
   <script>
     (function () {
@@ -19,16 +18,14 @@
       } catch (_error) {
         stored = null;
       }
-      var theme = "dark";
+      var theme = "light";
       if (stored === "light" || stored === "dark") {
         theme = stored;
-      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
-        theme = "light";
       }
       root.setAttribute("data-theme", theme);
     })();
   </script>
-  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=16">
+  <link rel="stylesheet" href="{% static 'css/editorial.css' %}?v=65">
 </head>
 <body class="page-{% if request.resolver_match.namespace %}{{ request.resolver_match.namespace }}{% else %}site{% endif %}-{{ request.resolver_match.url_name|default:'index' }}">
   <a class="skip-link" href="#main-content">Перейти к контенту</a>
@@ -41,8 +38,12 @@
   </main>
 
   <button id="back-to-top" class="back-to-top" type="button" aria-label="Прокрутить вверх">Наверх</button>
-  {% include "includes/footer.html" %}
+  {% with page=request.resolver_match.view_name %}
+    {% if page != 'accounts:profile' and page != 'accounts:profile_edit' and page != 'accounts:password_change' and page != 'dashboard:index' and page != 'accounts:login' and page != 'accounts:register' and page != 'core:about' %}
+      {% include "includes/footer.html" %}
+    {% endif %}
+  {% endwith %}
   {% include "includes/toasts.html" %}
-  <script src="{% static 'js/main.js' %}?v=9" defer></script>
+  <script src="{% static 'js/main.js' %}?v=14" defer></script>
 </body>
 </html>

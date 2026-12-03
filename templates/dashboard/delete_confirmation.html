@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section dashboard-delete" aria-labelledby="delete-heading">
+  <h1 id="delete-heading">{{ page_title }}</h1>
+  <p>{% block delete_prompt %}{% endblock %}</p>
+
+  <form method="post" class="dashboard-delete__actions">
+    {% csrf_token %}
+    <a href="{% block cancel_url %}{% endblock %}" class="button button--secondary">Отмена</a>
+    <button type="submit" class="button button--danger">Удалить</button>
+  </form>
+</section>
+{% endblock %}

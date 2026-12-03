@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section editor-panel">
+  {% include "dashboard/section_nav.html" %}
+
+  <header class="editor-panel__head">
+    <h1>{% block section_heading %}{% endblock %}</h1>
+    {% block section_actions %}{% endblock %}
+  </header>
+
+  {% block section_content %}{% endblock %}
+</section>
+{% endblock %}
