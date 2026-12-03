@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 
+{% load team_media %}
 {% block content %}
 <section class="section">
-  <h1>{{ match.participants_display }}</h1>
-
+  <h1>{{ page_title }}</h1>
+  <div class="scoreboard">
+    <a href="{% url 'teams:team_detail' match.home_team.slug %}"><img src="{{ match.home_team|team_logo_url }}" alt="">{{ match.home_team.name }}</a>
+    <strong>{{ match.score_display|default:"—" }}</strong>
+    <a href="{% url 'teams:team_detail' match.away_team.slug %}"><img src="{{ match.away_team|team_logo_url }}" alt="">{{ match.away_team.name }}</a>
+  </div>
   <p class="news-card__meta">
     <span class="news-pill">{{ match.get_kind_display }}</span>
     {% if match.discipline %}<span class="news-pill">{{ match.get_discipline_display }}</span>{% endif %}
@@ -23,13 +28,7 @@
     <p>{{ match.location_display }}</p>
   {% endif %}
 
-  <div class="match-score-box">
-    {% if match.score_display %}
-      <p class="match-score">{{ match.home_team.name }} <strong>{{ match.score_display }}</strong> {{ match.away_team.name }}</p>
-    {% else %}
-      <p class="muted">Счёт будет доступен после начала или завершения матча.</p>
-    {% endif %}
-  </div>
+
 </section>
 
 <section class="section section-all-news">

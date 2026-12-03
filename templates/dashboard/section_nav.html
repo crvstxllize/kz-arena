@@ -1,0 +1,11 @@
+{% with current=request.resolver_match.url_name %}
+<nav class="editor-nav" aria-label="Разделы кабинета редактора">
+  <a href="{% url 'dashboard:article_list' %}"{% if current == 'article_list' %} aria-current="page"{% endif %}>Статьи</a>
+  <a href="{% url 'dashboard:team_list' %}"{% if current == 'team_list' %} aria-current="page"{% endif %}>Команды</a>
+  <a href="{% url 'dashboard:tournament_list' %}"{% if current == 'tournament_list' %} aria-current="page"{% endif %}>Турниры</a>
+  <a href="{% url 'dashboard:match_list' %}"{% if current == 'match_list' %} aria-current="page"{% endif %}>Матчи</a>
+  {% if can_manage_users %}
+    <a href="{% url 'dashboard:user_list' %}"{% if current == 'user_list' %} aria-current="page"{% endif %}>Модерация пользователей</a>
+  {% endif %}
+</nav>
+{% endwith %}

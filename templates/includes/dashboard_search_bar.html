@@ -1,6 +1,7 @@
 <form method="get" action="{{ action_url }}" class="dash-search{% if extra_class %} {{ extra_class }}{% endif %}" aria-label="{{ aria_label|default:'Поиск' }}">
   <div class="search-autocomplete dash-search__field" data-autocomplete-root>
-    <input
+    <label for="dashboard-query" class="filter-label">{{ input_aria_label|default:"Поиск" }}</label>
+    <input id="dashboard-query"
       type="search"
       class="auth-input dash-input"
       name="q"

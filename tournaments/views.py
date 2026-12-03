@@ -153,12 +153,12 @@ def match_detail(request, pk):
         {
             "match": match,
             "related_articles": related_articles,
-            "page_title": match.participants_display,
+            "page_title": str(match),
             "page_description": "Детальная информация о матче.",
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},
                 {"label": "Матчи", "url": "matches:match_list"},
-                {"label": match.participants_display, "url": None},
+                {"label": str(match), "url": None},
             ],
         },
     )

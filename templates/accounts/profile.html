@@ -2,69 +2,64 @@
 {% load user_display %}
 
 {% block content %}
-<section class="auth-shell auth-shell--profile">
+<section class="profile-layout">
   <article class="auth-card profile-card">
-    <div class="section-head profile-card__head">
-      <h1>Профиль</h1>
-      <a href="{% url 'accounts:profile_edit' %}" class="button">Редактировать</a>
-    </div>
-
-    <dl class="profile-grid">
-      <div class="profile-item">
+    <h1>Профиль</h1>
+    <dl class="profile-details">
+      <div>
         <dt>Логин</dt>
         <dd>{{ user.username }}</dd>
       </div>
-      <div class="profile-item">
+      <div>
         <dt>Email</dt>
         <dd>{{ user.email|default:"Не указан" }}</dd>
       </div>
-      <div class="profile-item">
+      <div>
         <dt>Отображаемое имя</dt>
         <dd>{{ user|public_name }}</dd>
       </div>
-      <div class="profile-item">
+      <div>
         <dt>Имя</dt>
         <dd>{{ user.first_name|default:"Не указано" }}</dd>
       </div>
-      <div class="profile-item">
+      <div>
         <dt>Фамилия</dt>
         <dd>{{ user.last_name|default:"Не указано" }}</dd>
       </div>
-      <div class="profile-item">
+      <div>
         <dt>Роль</dt>
         <dd>{{ role_name }}</dd>
       </div>
     </dl>
 
-    <div class="auth-links">
+    <div class="form-actions profile-actions">
       <a href="{% url 'accounts:password_change' %}">Сменить пароль</a>
+      <a href="{% url 'accounts:profile_edit' %}" class="button">Редактировать</a>
     </div>
   </article>
 
   <article class="auth-card profile-card">
-    <div class="section-head profile-card__head">
-      <h2>Мои действия</h2>
-    </div>
+    <h2>Мои действия</h2>
 
-    <dl class="profile-grid">
-      <div class="profile-item">
+    <dl class="profile-counts">
+      <div>
         <dt>Избранное</dt>
         <dd>{{ favorites_count }}</dd>
       </div>
-      <div class="profile-item">
+      <div>
         <dt>Комментарии</dt>
         <dd>{{ comments_count }}</dd>
       </div>
     </dl>
 
-    <div class="section">
+    <div class="profile-activity">
       <h3>Последние избранные новости</h3>
       {% if recent_favorites %}
-        <ul class="simple-list">
+        <ul class="profile-list">
           {% for favorite in recent_favorites %}
             <li>
               <a href="{{ favorite.article.get_absolute_url }}">{{ favorite.article.title }}</a>
-              <span class="muted">({{ favorite.created_at|date:"d.m.Y H:i" }})</span>
+              <time datetime="{{ favorite.created_at|date:'c' }}">{{ favorite.created_at|date:"d.m.Y H:i" }}</time>
             </li>
           {% endfor %}
         </ul>
@@ -73,14 +68,14 @@
       {% endif %}
     </div>
 
-    <div class="section">
+    <div class="profile-activity">
       <h3>Последние комментарии</h3>
       {% if recent_comments %}
-        <ul class="simple-list">
+        <ul class="profile-list">
           {% for comment in recent_comments %}
             <li>
-              <a href="{{ comment.article.get_absolute_url }}">{{ comment.article.title }}</a>:
-              {{ comment.text|truncatechars:80 }}
+              <a href="{{ comment.article.get_absolute_url }}">{{ comment.article.title }}</a>
+              <span class="muted">{{ comment.text|truncatechars:80 }}</span>
             </li>
           {% endfor %}
         </ul>

@@ -1,4 +1,4 @@
-﻿{% if messages %}
+{% if messages %}
   <section class="messages" aria-label="Системные сообщения">
     {% for message in messages %}
       <div class="message message--{% if message.tags %}{{ message.tags }}{% else %}info{% endif %}" role="status">

@@ -908,6 +908,7 @@ def user_list(request):
             "banned_count": base_queryset.filter(is_active=False).count(),
             "total_users_count": base_queryset.count(),
             "role_choices": ROLE_CHOICES,
+            "can_manage_users": can_manage_users(request.user),
             "can_manage_teams": can_edit_articles(request.user),
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},

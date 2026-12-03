@@ -1,0 +1,40 @@
+{% extends "accounts/auth_layout.html" %}
+
+{% load i18n %}
+{% block auth_content %}
+{% language "ru" %}
+<nav class="access-switch" aria-label="Доступ к аккаунту">
+  <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>Вход</a>
+  <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" {% if request.resolver_match.url_name == 'register' %}aria-current="page"{% endif %}>Регистрация</a>
+</nav>
+<form method="post" class="auth-form access-form" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if form.non_field_errors %}
+    <div class="alert-block alert-block--error" role="alert">{{ form.non_field_errors }}</div>
+  {% endif %}
+  {% for field in form %}
+    <div class="form-row{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <small>необязательно</small>{% endif %}</label>
+      {% if field.field.widget.input_type == "password" %}
+        <div class="access-password">
+          {{ field }}
+          <button type="button" class="password-toggle" data-password-toggle data-target-id="{{ field.id_for_label }}" aria-label="Показать пароль">Показать</button>
+        </div>
+      {% else %}
+        {{ field }}
+      {% endif %}
+      {% if field.help_text %}
+        <details class="help-text access-field-help" id="{{ field.id_for_label }}-help"{% if field.errors %} open{% endif %}>
+          <summary aria-label="Требования к полю «{{ field.label }}»">Требования</summary>
+          {{ field.help_text }}
+        </details>
+      {% endif %}
+      {% if field.errors %}<div class="field-error" id="{{ field.id_for_label }}-error">{{ field.errors }}</div>{% endif %}
+    </div>
+  {% endfor %}
+  <button type="submit" class="button access-submit">{% block submit_text %}{% endblock %}</button>
+</form>
+{% block access_links %}{% endblock %}
+{% endlanguage %}
+{% endblock %}

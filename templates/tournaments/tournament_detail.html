@@ -18,22 +18,10 @@
 <section class="section">
   <div class="section-head"><h2 class="section-title">Матчи турнира</h2></div>
   {% if matches %}
-    <div class="match-table-wrap">
-      <table class="match-table">
-        <thead>
-          <tr><th>Дата</th><th>Матч</th><th>Статус</th><th>Счёт</th></tr>
-        </thead>
-        <tbody>
-          {% for match in matches %}
-            <tr>
-              <td>{{ match.start_datetime|date:"d.m.Y H:i" }}</td>
-              <td><a href="{% url 'matches:match_detail' match.id %}">{{ match.participants_display }}</a></td>
-              <td>{{ match.get_status_display }}</td>
-              <td>{{ match.score_display|default:"-" }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="matches-list tournament-matches">
+      {% for match in matches %}
+        {% include "tournaments/partials/match_card.html" with match=match compact=True only %}
+      {% endfor %}
     </div>
   {% else %}
     <p class="muted">Матчи пока не добавлены.</p>

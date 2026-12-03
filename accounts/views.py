@@ -243,6 +243,14 @@ class AccountPasswordChangeView(PasswordChangeView):
     template_name = "accounts/password_change.html"
     form_class = LocalizedPasswordChangeForm
     success_url = reverse_lazy("accounts:profile")
+    extra_context = {
+        "page_title": "Смена пароля",
+        "breadcrumbs": [
+            {"label": "Главная", "url": "core:home"},
+            {"label": "Профиль", "url": "accounts:profile"},
+            {"label": "Смена пароля", "url": None},
+        ],
+    }
 
     def form_valid(self, form):
         messages.success(self.request, "Пароль успешно изменен.")

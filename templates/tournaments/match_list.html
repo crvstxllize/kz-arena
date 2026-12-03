@@ -2,21 +2,22 @@
 {% load static %}
 
 {% block content %}
+<header class="edition-head"><h1>{{ page_title }}</h1><span class="edition-rule"></span></header>
 <section class="section section-filters" aria-label="Фильтры матчей">
-  <h1>Матч-центр</h1>
   <p>Ближайшие встречи, live-статусы и результаты матчей KZ Arena из базы данных проекта.</p>
   <div class="message message--warning tournament-notice" role="status">
     Раздел работает в тестовом режиме и скоро вступит в действие.
   </div>
 
-  <form method="get" class="news-filters tournament-filters match-center-filters" aria-label="Фильтры матчей">
+  <form method="get" class="filter-panel news-filters tournament-filters match-center-filters" aria-label="Фильтры матчей">
     <div class="filter-group matches-filters__chips" role="radiogroup" aria-label="Тип матчей">
+        <span class="panel-legend" aria-hidden="true">Тип матчей</span>
       <label class="filter-chip {% if not current_filters.category %}is-active{% endif %}"><input type="radio" name="category" value="" {% if not current_filters.category %}checked{% endif %}>Все</label>
       <label class="filter-chip {% if current_filters.category == 'sport' %}is-active{% endif %}"><input type="radio" name="category" value="sport" {% if current_filters.category == 'sport' %}checked{% endif %}>Спорт</label>
       <label class="filter-chip {% if current_filters.category == 'esport' %}is-active{% endif %}"><input type="radio" name="category" value="esport" {% if current_filters.category == 'esport' %}checked{% endif %}>Киберспорт</label>
     </div>
 
-    <div class="filter-group filter-group--selects match-center-filters__grid">
+    <div class="panel-fields match-center-filters__grid">
       <div class="filter-field">
         <label class="filter-label" for="discipline">Дисциплина</label>
         <select class="filter-select" id="discipline" name="discipline">
@@ -45,10 +46,10 @@
   </form>
 </section>
 
-<section class="matches-groups">
+<section class="catalog-results matches-groups">
   {% if page_obj.object_list %}
     {% if live_matches %}
-    <article class="section matches-group">
+    <article>
       <h2 class="matches-group__title">Сейчас</h2>
       <div class="matches-list">
         {% for match in live_matches %}
@@ -59,7 +60,7 @@
     {% endif %}
 
     {% if upcoming_matches %}
-    <article class="section matches-group">
+    <article>
       <h2 class="matches-group__title">Ближайшие</h2>
       <div class="matches-list">
         {% for match in upcoming_matches %}
@@ -70,7 +71,7 @@
     {% endif %}
 
     {% if finished_matches %}
-    <article class="section matches-group">
+    <article>
       <h2 class="matches-group__title">Завершенные</h2>
       <div class="matches-list">
         {% for match in finished_matches %}
