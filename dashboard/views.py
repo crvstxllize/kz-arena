@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.db.models.deletion import ProtectedError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,6 +23,7 @@ from articles.models import Article
 from comments.models import Comment, CommentReport
 from interactions.models import ArticleRating, Favorite, Reaction, Subscription
 from teams.models import Team
+from tournaments.catalog import public_matches, public_tournaments
 from tournaments.models import Match, Tournament
 
 from .decorators import editor_required, staff_required
@@ -56,7 +57,7 @@ def _check_article_permissions(user, article):
 
 
 def _get_dashboard_teams_queryset():
-    return Team.objects.prefetch_related("players")
+    return Team.objects.exclude(slug__startswith="guest-").prefetch_related("players")
 
 
 def _get_dashboard_tournaments_queryset():
@@ -571,7 +572,9 @@ def team_delete(request, pk):
 @login_required
 @editor_required
 def tournament_list(request):
-    queryset = _get_dashboard_tournaments_queryset().order_by("-start_date", "-created_at", "-id")
+    queryset = _get_dashboard_tournaments_queryset().annotate(
+        on_site=Exists(public_tournaments().filter(pk=OuterRef("pk")))
+    ).order_by("-start_date", "-created_at", "-id")
     query = request.GET.get("q", "").strip()
     kind = request.GET.get("kind", "").strip()
     discipline = request.GET.get("discipline", "").strip()
@@ -711,7 +714,9 @@ def tournament_delete(request, pk):
 @login_required
 @editor_required
 def match_list(request):
-    queryset = _get_dashboard_matches_queryset().order_by("-start_datetime", "-created_at", "-id")
+    queryset = _get_dashboard_matches_queryset().annotate(
+        on_site=Exists(public_matches().filter(pk=OuterRef("pk")))
+    ).order_by("-start_datetime", "-created_at", "-id")
     query = request.GET.get("q", "").strip()
     category = request.GET.get("category", "").strip()
     discipline = request.GET.get("discipline", "").strip()

@@ -2,8 +2,12 @@
 __pycache__/
 *.pyc
 db.sqlite3
+/backups/*.sqlite3.bak
+/backups/*_dump*.json
 .env
 media/
 staticfiles/
 venv/
 logs/
+
+/.private/

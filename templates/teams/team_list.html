@@ -4,9 +4,8 @@
 {% block content %}
 <div class="catalog-filter-group">
   <header class="edition-head"><h1>{{ page_title }}</h1><span class="edition-rule"></span></header>
-  <section class="section section-filters section-filters--wide" aria-label="Фильтры команд">
+  <section data-card-reveal class="section section-filters section-filters--wide" aria-label="Фильтры команд">
     <p>Составы команд, текущая форма и ключевые показатели.</p>
-    <p class="muted">Все торговые марки, названия команд и турниров принадлежат их законным владельцам.</p>
 
     <form method="get" class="filter-panel news-filters">
       <div class="filter-group" role="radiogroup" aria-label="Тип команд">
@@ -40,7 +39,7 @@
   {% if page_obj.object_list %}
   <div class="edition-grid">
     {% for team in page_obj.object_list %}
-      <article class="entity-card">
+      <article data-card-reveal class="entity-card">
         <a href="{% url 'teams:team_detail' team.slug %}" class="entity-card__media-link" aria-label="Открыть страницу команды {{ team.name }}">
           <img src="{{ team|team_logo_url }}" alt="{{ team.display_name|default:team.name }}" class="entity-card__image" loading="lazy">
         </a>
@@ -49,12 +48,11 @@
           <div class="news-card__meta">
             <span class="news-pill">{{ team.get_kind_display }}</span>
             {% if team.discipline %}<span class="news-pill">{{ team.get_discipline_display }}</span>{% endif %}
-            {% if team.is_example %}<span class="news-pill">Пример</span>{% endif %}
             <span>Игроков: {{ team.players.all|length }}</span>
           </div>
 
           <h3 class="news-card__title"><a href="{% url 'teams:team_detail' team.slug %}">{{ team.display_name|default:team.name }}</a></h3>
-          <p class="news-card__excerpt">{% if team.description %}{{ team.description }}{% else %}Описание пока отсутствует.{% endif %}</p>
+          <p class="news-card__excerpt entity-card__description">{% if team.description %}{{ team.description }}{% else %}Описание пока отсутствует.{% endif %}</p>
         </div>
       </article>
     {% endfor %}

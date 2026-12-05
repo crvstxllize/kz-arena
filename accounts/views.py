@@ -169,12 +169,14 @@ def profile_view(request):
     recent_favorites = (
         Favorite.objects.filter(user=request.user)
         .select_related("article")
-        .order_by("-created_at")[:5]
+        .only("created_at", "article__title", "article__slug")
+        .order_by("-created_at", "-pk")
     )
     recent_comments = (
         Comment.objects.filter(user=request.user)
         .select_related("article")
-        .order_by("-created_at")[:5]
+        .only("text", "article__title", "article__slug")
+        .order_by("-created_at", "-pk")
     )
     return render(
         request,
@@ -184,8 +186,8 @@ def profile_view(request):
             "role_name": _resolve_role(request.user),
             "recent_favorites": recent_favorites,
             "recent_comments": recent_comments,
-            "favorites_count": Favorite.objects.filter(user=request.user).count(),
-            "comments_count": Comment.objects.filter(user=request.user).count(),
+            "favorites_count": len(recent_favorites),
+            "comments_count": len(recent_comments),
             "page_title": "Профиль",
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},

@@ -2,9 +2,11 @@
 
 {% block auth_title %}Редактирование профиля{% endblock %}
 {% block auth_subtitle %}<p>Обновите персональные данные и отображаемое имя.</p>{% endblock %}
+{% block page_messages %}{% endblock %}
 {% block auth_content %}
 <form method="post" class="auth-form auth-form--premium" novalidate>
   {% csrf_token %}
+  {% include "includes/messages.html" %}
 
   {% if form.non_field_errors %}
   <div class="alert-block alert-block--error" role="alert">

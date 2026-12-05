@@ -1,6 +1,7 @@
 {% extends "accounts/auth_layout.html" %}
 
 {% load i18n %}
+{% block page_messages %}{% endblock %}
 {% block auth_content %}
 {% language "ru" %}
 <nav class="access-switch" aria-label="Доступ к аккаунту">
@@ -9,6 +10,7 @@
 </nav>
 <form method="post" class="auth-form access-form" novalidate>
   {% csrf_token %}
+  {% include "includes/messages.html" %}
   <input type="hidden" name="next" value="{{ next }}">
   {% if form.non_field_errors %}
     <div class="alert-block alert-block--error" role="alert">{{ form.non_field_errors }}</div>

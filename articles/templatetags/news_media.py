@@ -123,3 +123,13 @@ def news_image(article):
 @register.filter(name="news_placeholder")
 def news_placeholder(article):
     return static(_resolve_placeholder_path(article))
+
+
+@register.filter
+def news_preview(article):
+    cover = getattr(article, "cover", None)
+    if cover and cover.name.startswith("portal-archive/photos/"):
+        preview = cover.name.removesuffix(".png") + "-feed.jpg"
+        if cover.storage.exists(preview):
+            return cover.storage.url(preview)
+    return news_image(article)

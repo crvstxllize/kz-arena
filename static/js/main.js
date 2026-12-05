@@ -69,6 +69,44 @@ async function fetchJSON(url, options = {}) {
   return payload;
 }
 
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const scrollBehavior = () => reducedMotion.matches ? "auto" : "smooth";
+
+// Keep the open layout mounted during exit. A second toggle starts from the
+// currently painted frame, and only the latest exit may hide the surface.
+function disclosureMotion(element, offset = 0) {
+  let animation;
+  return (opening, finished, immediate = false) => {
+    const closed = { opacity: 0 };
+    const open = { opacity: 1 };
+    if (offset) {
+      closed.transform = `translateY(${offset}px)`;
+      open.transform = "translateY(0)";
+    }
+    const from = opening ? closed : open;
+    if (animation) {
+      const style = getComputedStyle(element);
+      from.opacity = style.opacity;
+      if (offset) from.transform = style.transform;
+      animation.onfinish = null;
+      animation.cancel();
+      animation = null;
+    }
+    if (immediate || document.hidden || reducedMotion.matches || !element.animate) {
+      finished?.();
+      return;
+    }
+    animation = element.animate([from, opening ? open : closed], {
+      duration: opening ? 210 : 150,
+      easing: opening ? "cubic-bezier(.2,.7,.2,1)" : "ease-in",
+    });
+    animation.onfinish = () => {
+      animation = null;
+      finished?.();
+    };
+  };
+}
+
 function initMobileMenu() {
   const navToggle = document.getElementById("nav-toggle");
   const navMenu = document.getElementById("nav-menu");
@@ -77,24 +115,35 @@ function initMobileMenu() {
     return;
   }
 
-  const closeMenu = () => {
-    navMenu.classList.remove("is-open");
-    navOverlay.hidden = true;
+  const mobile = window.matchMedia("(max-width: 1024px)");
+  const animateMenu = disclosureMotion(navMenu, -6);
+  navMenu.inert = mobile.matches;
+
+  const closeMenu = (immediate = false) => {
+    if (!navMenu.classList.contains("is-open")) return;
+    if (!immediate && navToggle.getAttribute("aria-expanded") !== "true") return;
+    navMenu.inert = mobile.matches;
     document.body.classList.remove("has-open-nav");
     navToggle.setAttribute("aria-expanded", "false");
     navToggle.setAttribute("aria-label", "Открыть меню");
+    animateMenu(false, () => {
+      navMenu.classList.remove("is-open");
+      navOverlay.hidden = true;
+    }, immediate);
   };
 
   const openMenu = () => {
+    navMenu.inert = false;
     navMenu.classList.add("is-open");
     navOverlay.hidden = false;
     document.body.classList.add("has-open-nav");
     navToggle.setAttribute("aria-expanded", "true");
     navToggle.setAttribute("aria-label", "Закрыть меню");
+    animateMenu(true);
   };
 
   navToggle.addEventListener("click", () => {
-    const isOpen = navMenu.classList.contains("is-open");
+    const isOpen = navToggle.getAttribute("aria-expanded") === "true";
     if (isOpen) {
       closeMenu();
       return;
@@ -123,16 +172,15 @@ function initMobileMenu() {
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && navMenu.classList.contains("is-open")) {
+    if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
       closeMenu();
       navToggle.focus();
     }
   });
 
-  window.addEventListener("resize", () => {
-    if (window.innerWidth > 1024 && navMenu.classList.contains("is-open")) {
-      closeMenu();
-    }
+  mobile.addEventListener("change", () => {
+    closeMenu(true);
+    navMenu.inert = mobile.matches;
   });
 }
 
@@ -154,7 +202,7 @@ function initBackToTop() {
   updateBackToTop();
 
   backToTopBtn.addEventListener("click", () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   });
 }
 
@@ -172,6 +220,179 @@ function initStickyHeader() {
   onScroll();
 }
 
+function initCardReveals() {
+  const root = document.documentElement;
+  const cards = document.querySelectorAll("main [data-card-reveal]");
+  if (!cards.length || !window.IntersectionObserver || !Element.prototype.animate) return;
+
+  const running = new Map();
+  const pending = new Set();
+  const settle = (card) => {
+    observer.unobserve(card);
+    pending.delete(card);
+    card.dataset.cardReveal = "shown";
+    running.get(card)?.cancel();
+  };
+
+  const playBatch = (visible) => {
+    // Measure the whole batch before animating, including the initial viewport.
+    visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top
+      || a.boundingClientRect.left - b.boundingClientRect.left);
+    // Compress unusually large batches uniformly; every start stays distinct.
+    const step = Math.min(90, 450 / Math.max(1, visible.length - 1));
+    visible.forEach(({ target }, index) => {
+      settle(target);
+      if (reducedMotion.matches || target.matches(":focus-within")) return;
+      const animation = target.animate([
+        { opacity: 0, transform: "translateY(24px)" },
+        { opacity: 1, transform: "none" },
+      ], { id: "card-reveal", duration: 600, delay: index * step,
+        easing: "cubic-bezier(.32,.06,.22,1)", fill: "backwards" });
+      running.set(target, animation);
+      animation.onfinish = animation.oncancel = () => running.delete(target);
+    });
+  };
+  const observer = new IntersectionObserver((entries) => {
+    playBatch(entries.filter(({ target, isIntersecting }) => isIntersecting && pending.has(target)));
+  });
+
+  const observe = (card) => {
+    if (card.dataset.cardReveal !== "") return;
+    if (reducedMotion.matches || card.matches(":focus-within")) {
+      settle(card);
+      return;
+    }
+    card.dataset.cardReveal = "pending";
+    pending.add(card);
+    observer.observe(card);
+  };
+  // The first observer delivery uses the final viewport (including Safari
+  // page zoom). Measure the first row and subsequent rows through the same path.
+  cards.forEach(observe);
+  root.classList.add("cards-observed");
+  root.classList.remove("cards-loading");
+
+  // A quick flick can take a card out of view during its stagger delay.
+  // The 24px allowance accounts for the entrance transform at the lower edge.
+  let scrollFrame = 0;
+  window.addEventListener("scroll", () => {
+    if (!running.size || scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      for (const [card, animation] of running) {
+        const box = card.getBoundingClientRect();
+        if (box.bottom <= 0 || box.top >= innerHeight + 24) animation.cancel();
+      }
+    });
+  }, { passive: true });
+  document.addEventListener("focusin", (event) => {
+    const card = event.target.closest("[data-card-reveal]");
+    if (card && (pending.has(card) || running.has(card))) settle(card);
+  });
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) {
+      pending.forEach(settle);
+      running.forEach((animation) => animation.cancel());
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      running.forEach((animation) => animation.cancel());
+    } else {
+      // Entries delivered to a background tab need a fresh intersection on return.
+      pending.forEach((card) => {
+        observer.unobserve(card);
+        observer.observe(card);
+      });
+    }
+  });
+  return observe;
+}
+
+// Older WebKit has no View Transitions API. Keep a scriptless, inert copy of
+// the old viewport for the duration of the wipe. Only the live page gets input.
+function snapshotThemeWave(x, y, radius, commit, signal) {
+  const frame = document.createElement("iframe");
+  frame.className = "theme-snapshot";
+  frame.setAttribute("sandbox", "allow-same-origin");
+  frame.setAttribute("aria-hidden", "true");
+  frame.tabIndex = -1;
+  frame.inert = true;
+  document.documentElement.append(frame);
+  const snapshot = frame.contentDocument;
+  let tick;
+  const remove = () => {
+    clearTimeout(timeout);
+    cancelAnimationFrame(tick);
+    frame.remove();
+    signal.removeEventListener("abort", remove);
+    window.removeEventListener("scroll", finish);
+    window.removeEventListener("resize", finish);
+  };
+  const finish = () => {
+    commit();
+    remove();
+  };
+  const timeout = setTimeout(finish, 200);
+  signal.addEventListener("abort", remove, { once: true });
+  window.addEventListener("scroll", finish, { passive: true });
+  window.addEventListener("resize", finish);
+  try {
+    // about:blank can use quirks mode. Match the portal's standards-mode box model.
+    snapshot.open();
+    snapshot.write("<!doctype html><html><head></head><body></body></html>");
+    snapshot.close();
+    snapshot.documentElement.lang = document.documentElement.lang;
+    const body = snapshot.importNode(document.body, true);
+    body.querySelectorAll("script, iframe, object, embed").forEach((node) => node.remove());
+    const images = document.images;
+    body.querySelectorAll("img").forEach((image, i) => {
+      if (images[i]?.currentSrc) image.src = images[i].currentSrc;
+    });
+    snapshot.documentElement.dataset.theme = document.documentElement.dataset.theme;
+    snapshot.body.replaceWith(body);
+    const sheet = snapshot.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = document.querySelector('link[rel="stylesheet"]').href;
+    snapshot.head.append(sheet);
+    // Sandboxed WebKit can apply the cached sheets without delivering link.onload.
+    const startWhenStyled = () => {
+      if (!frame.isConnected) return;
+      if (frame.contentWindow.getComputedStyle(body).display !== "flex") {
+        tick = requestAnimationFrame(startWhenStyled);
+        return;
+      }
+      clearTimeout(timeout);
+      frame.contentWindow.scrollTo({ top: scrollY, left: scrollX, behavior: "instant" });
+      // Cloning markup does not copy nested scroll positions.
+      const scrollAreas = "#nav-menu, .profile-history, .profile-details, .scores, .auth-shell .auth-form, .dash-checklist > div, #members-forms-container, .team-roster__body";
+      const copies = body.querySelectorAll(scrollAreas);
+      document.body.querySelectorAll(scrollAreas).forEach((area, index) => {
+        if (area.scrollTop || area.scrollLeft) {
+          copies[index].scrollTop = area.scrollTop;
+          copies[index].scrollLeft = area.scrollLeft;
+        }
+      });
+      frame.style.visibility = "visible";
+      commit();
+      const start = performance.now();
+      const paint = (now) => {
+        const t = Math.min(1, Math.max(0, (now - start) / 500));
+        const edge = radius * t * (2 - t);
+        const mask = `radial-gradient(circle at ${x}px ${y}px, transparent ${edge}px, black ${edge + 1}px)`;
+        frame.style.webkitMaskImage = mask;
+        frame.style.maskImage = mask;
+        if (t < 1) tick = requestAnimationFrame(paint);
+        else remove();
+      };
+      tick = requestAnimationFrame(paint);
+    };
+    startWhenStyled();
+  } catch {
+    finish();
+  }
+}
+
 function initThemeToggle() {
   const toggle = document.getElementById("theme-toggle");
   if (!toggle) {
@@ -181,7 +402,7 @@ function initThemeToggle() {
   const root = document.documentElement;
   const storageKey = "theme";
   let restoreTransitionsFrame;
-  const applyTheme = (theme, persist) => {
+  const applyTheme = (theme) => {
     if (root.dataset.theme !== theme) {
       root.classList.add("theme-changing");
       root.dataset.theme = theme;
@@ -195,22 +416,47 @@ function initThemeToggle() {
     if (icon) icon.href = icon.dataset[theme];
     toggle.setAttribute("aria-checked", theme === "dark" ? "true" : "false");
     toggle.setAttribute("aria-label", theme === "dark" ? "Переключить на светлую тему" : "Переключить на тёмную тему");
-    if (persist) {
-      window.localStorage.setItem(storageKey, theme);
-    }
   };
 
-  applyTheme(root.dataset.theme, false);
+  applyTheme(root.dataset.theme);
 
+  let requested = root.dataset.theme;
+  let previous;
+  let transition;
   toggle.addEventListener("click", () => {
-    const isDark = root.dataset.theme === "dark";
-    if (isDark) {
-      applyTheme("light", true);
-      showToast("Светлая тема включена", "info");
-    } else {
-      applyTheme("dark", true);
-      showToast("Темная тема включена", "info");
+    previous?.abort();
+    transition?.skipTransition();
+    previous = new AbortController();
+    const { signal } = previous;
+    requested = requested === "dark" ? "light" : "dark";
+    const theme = requested;
+    // Persist the click even if a reload interrupts the first animation frame.
+    try { window.localStorage.setItem(storageKey, theme); } catch { /* Storage may be disabled. */ }
+    let committed = false;
+    const commit = () => {
+      if (signal.aborted || committed) return;
+      committed = true;
+      applyTheme(theme);
+      showToast(theme === "dark" ? "Темная тема включена" : "Светлая тема включена", "info");
+    };
+    if (reducedMotion.matches || document.hidden) {
+      commit();
+      return;
     }
+    const rect = toggle.getBoundingClientRect();
+    const x = Math.max(0, Math.min(innerWidth, rect.left + rect.width / 2));
+    const y = Math.max(0, Math.min(innerHeight, rect.top + rect.height / 2));
+    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
+    if (!document.startViewTransition) {
+      snapshotThemeWave(x, y, radius, commit, signal);
+      return;
+    }
+    root.style.setProperty("--wave-origin", `${x}px ${y}px`);
+    root.style.setProperty("--wave-radius", `${radius}px`);
+    transition = document.startViewTransition(commit);
+    transition.finished.then(() => {
+      if (!signal.aborted) transition = null;
+    });
   });
 }
 
@@ -225,11 +471,11 @@ function initNewsStripScroll() {
   const shift = () => Math.max(260, Math.min(420, Math.round(strip.clientWidth * 0.8)));
 
   prev.addEventListener("click", () => {
-    strip.scrollBy({ left: -shift(), behavior: "smooth" });
+    strip.scrollBy({ left: -shift(), behavior: scrollBehavior() });
   });
 
   next.addEventListener("click", () => {
-    strip.scrollBy({ left: shift(), behavior: "smooth" });
+    strip.scrollBy({ left: shift(), behavior: scrollBehavior() });
   });
 }
 
@@ -245,7 +491,7 @@ function initSmoothAnchors() {
         return;
       }
       event.preventDefault();
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     });
   });
 }
@@ -258,10 +504,12 @@ function initAutocomplete() {
     return;
   }
 
-  let timer = null;
+  let request;
 
   const close = () => {
-    list.innerHTML = "";
+    request?.abort();
+    request = null;
+    list.replaceChildren();
     list.hidden = true;
   };
 
@@ -271,38 +519,42 @@ function initAutocomplete() {
       return;
     }
 
-    list.innerHTML = items
-      .map(
-        (item) =>
-          `<a class="search-autocomplete__item" href="${item.url}"><span>${item.title}</span></a>`,
-      )
-      .join("");
+    list.replaceChildren(...items.map((item) => {
+      const link = document.createElement("a");
+      link.className = "search-autocomplete__item";
+      link.href = item.url;
+      link.textContent = item.title;
+      return link;
+    }));
     list.hidden = false;
   };
 
-  input.addEventListener("input", () => {
+  input.addEventListener("input", async () => {
+    request?.abort();
     const query = input.value.trim();
-    if (timer) {
-      window.clearTimeout(timer);
-    }
-
     if (query.length < 2) {
       close();
       return;
     }
-
-    timer = window.setTimeout(async () => {
-      try {
-        const searchUrl = new URL(input.dataset.searchUrl, window.location.origin);
-        searchUrl.searchParams.set("q", query);
-        const payload = await fetchJSON(searchUrl.toString(), { method: "GET" });
-        render(payload.data?.results || []);
-      } catch (_error) {
-        close();
-      }
-    }, 300);
+    request = new AbortController();
+    const { signal } = request;
+    const url = new URL(input.dataset.searchUrl, window.location.origin);
+    url.searchParams.set("q", query);
+    try {
+      const payload = await fetchJSON(url, { signal });
+      if (!signal.aborted) render(payload.data?.results || []);
+    } catch (_error) {
+      if (!signal.aborted) close();
+    }
   });
 
+  root.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && (!list.hidden || request)) {
+      event.preventDefault();
+      close();
+      input.focus();
+    }
+  });
   document.addEventListener("click", (event) => {
     if (!root.contains(event.target)) {
       close();
@@ -310,7 +562,7 @@ function initAutocomplete() {
   });
 }
 
-function initLoadMore() {
+function initLoadMore(observeCard) {
   const button = document.querySelector("[data-load-more]");
   const grid = document.getElementById("news-grid");
   const pagination = document.querySelector("[data-pagination]");
@@ -336,6 +588,7 @@ function initLoadMore() {
       const incomingCards = doc.querySelectorAll("#news-grid .news-card");
       incomingCards.forEach((card) => {
         grid.appendChild(card);
+        observeCard?.(card);
       });
 
       const nextLink = doc.querySelector("[data-next-page]");
@@ -401,6 +654,16 @@ function initNewsDetailInteractions() {
     });
   };
 
+  const acknowledge = (button) => {
+    const icon = button.querySelector("svg");
+    if (!icon || reducedMotion.matches || !icon.animate) return;
+    icon.animate([
+      { scale: "1" },
+      { scale: "1.18", offset: 0.4 },
+      { scale: "1" },
+    ], { duration: 180, easing: "ease-out" });
+  };
+
   reactButtons.forEach((btn) => {
     btn.addEventListener("click", async () => {
       try {
@@ -413,6 +676,7 @@ function initNewsDetailInteractions() {
         });
 
         setReactionState(payload.data.reaction);
+        acknowledge(btn);
         likeCountEl.textContent = payload.data.counts.likes;
         dislikeCountEl.textContent = payload.data.counts.dislikes;
         showToast(payload.data.action === "removed" ? "Реакция убрана" : "Реакция сохранена", "success");
@@ -430,6 +694,7 @@ function initNewsDetailInteractions() {
           body: JSON.stringify({ article_id: articleId }),
         });
 
+        acknowledge(favoriteBtn);
         const active = Boolean(payload.data.favorited);
         favoriteBtn.classList.toggle("is-active", active);
         favoriteBtn.setAttribute("aria-pressed", active ? "true" : "false");
@@ -554,14 +819,40 @@ function initShareModal() {
     return;
   }
 
+  const dialog = modal.querySelector(".share-modal__dialog");
+  const animateDialog = disclosureMotion(dialog, 6);
+  const animateBackdrop = disclosureMotion(modal.querySelector(".share-modal__overlay"));
+  const controls = dialog.querySelectorAll("a[href], button");
+
   const close = () => {
-    modal.hidden = true;
+    if (modal.hidden || modal.inert) return;
+    modal.inert = true;
+    openBtn.focus({ preventScroll: true });
     document.body.classList.remove("modal-open");
+    animateBackdrop(false);
+    animateDialog(false, () => { modal.hidden = true; });
   };
 
   openBtn.addEventListener("click", () => {
     modal.hidden = false;
+    modal.inert = false;
     document.body.classList.add("modal-open");
+    animateBackdrop(true);
+    animateDialog(true);
+    controls[0].focus({ preventScroll: true });
+  });
+
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   });
 
   modal.querySelectorAll(".js-close-share-modal").forEach((btn) => {
@@ -614,14 +905,11 @@ function initFilterChipState() {
 
     syncGroup(input);
 
-    chip.addEventListener("click", () => {
-      window.requestAnimationFrame(() => {
-        syncGroup(input);
-      });
-    });
-
     input.addEventListener("change", () => {
       syncGroup(input);
+      if (!reducedMotion.matches) {
+        chip.animate?.([{ opacity: 0.72 }, { opacity: 1 }], { duration: 140 });
+      }
     });
   });
 }
@@ -751,7 +1039,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initThemeToggle();
   initSmoothAnchors();
   initAutocomplete();
-  initLoadMore();
+  initLoadMore(initCardReveals());
   initNewsDetailInteractions();
   initCopyLinkButtons();
   initShareModal();

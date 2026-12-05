@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 from django.core.files.uploadedfile import UploadedFile
 from django.forms import CheckboxSelectMultiple
 from django.forms import inlineformset_factory
@@ -128,14 +129,13 @@ class TeamDashboardForm(forms.ModelForm):
             "description": "Описание",
             "logo": "Логотип",
             "source_url": "Внутренняя ссылка источника",
-            "is_example": "Пометить как пример",
+            "is_example": "Демонстрационные данные",
             "is_active": "Показывать на сайте",
         }
         help_texts = {
             "slug": "Оставьте пустым для авто-генерации.",
             "logo": "JPG, JPEG, PNG, WEBP. Максимальный размер 5 MB.",
             "source_url": "Опционально. Поле доступно только в dashboard и не выводится на публичных страницах.",
-            "is_example": "На публичной странице команда будет помечена бейджем «Пример».",
         }
 
 
@@ -199,11 +199,10 @@ class TournamentDashboardForm(forms.ModelForm):
             "end_date": "Дата окончания",
             "status": "Статус",
             "description": "Описание",
-            "is_example": "Пометить как пример",
+            "is_example": "Демонстрационные данные",
         }
         help_texts = {
             "slug": "Оставьте пустым для авто-генерации.",
-            "is_example": "На публичной странице будет показан бейдж «Пример».",
         }
 
 
@@ -244,17 +243,17 @@ class MatchDashboardForm(forms.ModelForm):
             "away_team": "Гостевая команда",
             "score_home": "Счет хозяев",
             "score_away": "Счет гостей",
-            "is_example": "Пометить как пример",
+            "is_example": "Демонстрационные данные",
         }
         help_texts = {
             "title": "Можно оставить пустым: название соберется автоматически из команд.",
             "tournament": "Необязательно. Используйте, если матч относится к конкретному турниру.",
-            "is_example": "На публичной странице матч будет помечен как пример.",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["start_datetime"].input_formats = ["%Y-%m-%dT%H:%M"]
         self.fields["tournament"].queryset = Tournament.objects.order_by("-start_date", "name")
-        self.fields["home_team"].queryset = Team.objects.filter(is_active=True).order_by("name")
-        self.fields["away_team"].queryset = Team.objects.filter(is_active=True).order_by("name")
+        participants = Team.objects.filter(Q(is_active=True) | Q(slug__startswith="guest-")).order_by("name")
+        self.fields["home_team"].queryset = participants
+        self.fields["away_team"].queryset = participants

@@ -56,10 +56,9 @@
           {% for tournament in page_obj.object_list %}
             <tr>
               <td>
-                <a href="{% url 'tournaments:tournament_detail' tournament.slug %}" target="_blank" rel="noopener">
+                {% if tournament.on_site %}<a href="{% url 'tournaments:tournament_detail' tournament.slug %}" target="_blank" rel="noopener">
                   {{ tournament.name }}
-                </a>
-                {% if tournament.is_example %}<span class="news-pill">Пример</span>{% endif %}
+                </a>{% else %}{{ tournament.name }}{% endif %}
               </td>
               <td>{{ tournament.get_kind_display }}</td>
               <td>{{ tournament.get_discipline_display|default:"-" }}</td>
