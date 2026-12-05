@@ -1,7 +1,11 @@
-﻿from django.db.models import Count, Q
-from django.views.decorators.csrf import csrf_exempt
+from taxonomy.registry import discipline_choices
+from django.db import transaction
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.db.models import Count, Q
+
 
 from articles.models import Article
+from articles.search import FILTERS, article_filters, global_results, match_articles
 from core.utils import get_public_name
 from taxonomy.models import Category, Tag
 from teams.models import Team
@@ -47,6 +51,7 @@ def _serialize_article(article, request):
         },
         "categories": [{"name": c.name, "slug": c.slug} for c in article.categories.all()],
         "tags": [{"name": t.name, "slug": t.slug} for t in article.tags.all()],
+        "team_ids": [team.pk for team in article.teams.all()],
         "cover_url": _file_url(request, article.cover),
     }
 
@@ -55,7 +60,7 @@ def _validate_article_payload(payload, partial=False):
     errors = {}
 
     valid_kinds = {choice[0] for choice in Article.CONTENT_KIND_CHOICES}
-    valid_disciplines = {choice[0] for choice in Article.DISCIPLINE_CHOICES}
+    valid_disciplines = {choice[0] for choice in discipline_choices(Article.DISCIPLINE_CHOICES)}
     valid_statuses = {choice[0] for choice in Article.STATUS_CHOICES}
 
     if not partial or "title" in payload:
@@ -67,14 +72,19 @@ def _validate_article_payload(payload, partial=False):
             errors["content"] = "Поле content обязательно."
 
     if not partial or "kind" in payload:
-        if payload.get("kind") not in valid_kinds:
+        if payload.get("kind") not in [*valid_kinds]:
             errors["kind"] = "Недопустимое значение kind."
 
     if "discipline" in payload and payload.get("discipline"):
-        if payload["discipline"] not in valid_disciplines:
+        if payload["discipline"] not in [*valid_disciplines]:
             errors["discipline"] = "Недопустимое значение discipline."
 
-    if "status" in payload and payload.get("status") not in valid_statuses:
+    for name, length in (("title", 255), ("excerpt", None), ("content", None), ("kind", 20), ("discipline", 20), ("status", 20)):
+        if name in payload and (not isinstance(payload[name], str) or length and len(payload[name]) > length):
+            errors[name] = "Недопустимый тип или длина."
+    if "is_featured" in payload and type(payload["is_featured"]) is not bool:
+        errors["is_featured"] = "Ожидается true или false."
+    if "status" in payload and payload.get("status") not in [*valid_statuses]:
         errors["status"] = "Недопустимое значение status."
 
     if "category_slugs" in payload and not isinstance(payload.get("category_slugs"), list):
@@ -111,44 +121,29 @@ def _resolve_taxonomy(payload):
         if missing:
             details["missing_tag_slugs"] = missing
 
+    if "team_ids" in payload:
+        ids = payload["team_ids"]
+        if not isinstance(ids, list) or any(type(pk) is not int for pk in ids):
+            details["team_ids"] = "Ожидается список идентификаторов."
+        elif Team.objects.filter(pk__in=set(ids)).count() != len(set(ids)):
+            details["team_ids"] = "Одна или несколько команд не найдены."
     return categories, tags, details
 
 
-@csrf_exempt
+@transaction.atomic
 def articles_collection(request):
     if request.method == "GET":
         queryset = (
             Article.objects.filter(status=Article.STATUS_PUBLISHED)
+            .defer("search_vector", "content")
             .select_related("author", "author__profile")
-            .prefetch_related("categories", "tags")
+            .prefetch_related("categories", "tags", "teams")
         )
 
+        queryset = article_filters(queryset, request.GET)
         q = request.GET.get("q", "").strip()
         if q:
-            queryset = queryset.filter(
-                Q(title__icontains=q)
-                | Q(excerpt__icontains=q)
-                | Q(content__icontains=q)
-                | Q(author__username__icontains=q)
-            )
-
-        category_slug = request.GET.get("category", "").strip()
-        if category_slug:
-            queryset = queryset.filter(categories__slug=category_slug)
-
-        tag_slug = request.GET.get("tag", "").strip()
-        if tag_slug:
-            queryset = queryset.filter(tags__slug=tag_slug)
-
-        kind = request.GET.get("kind", "").strip()
-        valid_kinds = {choice[0] for choice in Article.CONTENT_KIND_CHOICES}
-        if kind in valid_kinds:
-            queryset = queryset.filter(kind=kind)
-
-        discipline = request.GET.get("discipline", "").strip()
-        valid_disciplines = {choice[0] for choice in Article.DISCIPLINE_CHOICES}
-        if discipline in valid_disciplines:
-            queryset = queryset.filter(discipline=discipline)
+            queryset = match_articles(queryset, q)
 
         ordering = request.GET.get("ordering", "new").strip()
         if ordering == "popular":
@@ -156,8 +151,6 @@ def articles_collection(request):
         else:
             ordering = "new"
             queryset = queryset.order_by("-published_at", "-id")
-
-        queryset = queryset.distinct()
 
         try:
             page = int(request.GET.get("page", "1"))
@@ -194,6 +187,8 @@ def articles_collection(request):
     if request.method != "POST":
         return _method_not_allowed()
 
+    if not request.user.is_authenticated:
+        return json_error("unauthenticated", "Войдите в аккаунт.", status=401)
     if not is_editor_or_staff(request.user):
         return json_error(
             code="forbidden",
@@ -239,24 +234,36 @@ def articles_collection(request):
         article.categories.set(categories)
     if tags is not None:
         article.tags.set(tags)
+    if "team_ids" in payload:
+        article.teams.set(payload["team_ids"])
 
     article = (
         Article.objects.select_related("author", "author__profile")
-        .prefetch_related("categories", "tags")
+        .prefetch_related("categories", "tags", "teams")
         .get(pk=article.pk)
     )
 
     return json_ok(_serialize_article(article, request), status=201)
 
 
+def article_path(request, identifier):
+    if request.method in {"GET", "HEAD"}:
+        return article_detail(request, identifier)
+    if request.method in {"PUT", "DELETE"} and identifier.isascii() and identifier.isdecimal() and len(identifier) <= 18:
+        return article_by_pk(request, int(identifier))
+    if request.method in {"PUT", "DELETE"}:
+        return json_error("not_found", "Для записи нужен числовой id.", status=404)
+    return _method_not_allowed()
+
+
 def article_detail(request, slug):
-    if request.method != "GET":
+    if request.method not in {"GET", "HEAD"}:
         return _method_not_allowed()
 
     article = (
         Article.objects.filter(status=Article.STATUS_PUBLISHED, slug=slug)
         .select_related("author", "author__profile")
-        .prefetch_related("categories", "tags", "assets")
+        .prefetch_related("categories", "tags", "teams", "assets")
         .first()
     )
     if not article:
@@ -279,7 +286,7 @@ def article_detail(request, slug):
     return json_ok(data)
 
 
-@csrf_exempt
+@transaction.atomic
 @require_role_editor
 def article_by_pk(request, pk):
     if request.method not in {"PUT", "DELETE"}:
@@ -287,7 +294,7 @@ def article_by_pk(request, pk):
 
     article = (
         Article.objects.select_related("author", "author__profile")
-        .prefetch_related("categories", "tags")
+        .prefetch_related("categories", "tags", "teams")
         .filter(pk=pk)
         .first()
     )
@@ -296,13 +303,6 @@ def article_by_pk(request, pk):
             code="not_found",
             message="Статья не найдена.",
             status=404,
-        )
-
-    if not (request.user.is_staff or article.author_id == request.user.id):
-        return json_error(
-            code="forbidden",
-            message="Недостаточно прав для изменения статьи.",
-            status=403,
         )
 
     if request.method == "DELETE":
@@ -349,17 +349,22 @@ def article_by_pk(request, pk):
         article.categories.set(categories)
     if tags is not None:
         article.tags.set(tags)
+    if "team_ids" in payload:
+        article.teams.set(payload["team_ids"])
 
     article = (
         Article.objects.select_related("author", "author__profile")
-        .prefetch_related("categories", "tags")
+        .prefetch_related("categories", "tags", "teams")
         .get(pk=article.pk)
     )
 
     return json_ok(_serialize_article(article, request))
 
 
-def teams_list(request):
+def teams_list(request, resource="teams"):
+    if request.method == "POST":
+        from .resources import resource_view
+        return resource_view(request, resource)
     if request.method != "GET":
         return _method_not_allowed()
 
@@ -371,7 +376,7 @@ def teams_list(request):
         queryset = queryset.filter(kind=kind)
 
     discipline = request.GET.get("discipline", "").strip()
-    valid_disciplines = {choice[0] for choice in Team.DISCIPLINE_CHOICES}
+    valid_disciplines = {choice[0] for choice in discipline_choices(Team.DISCIPLINE_CHOICES)}
     if discipline in valid_disciplines:
         queryset = queryset.filter(discipline=discipline)
 
@@ -392,7 +397,10 @@ def teams_list(request):
     return json_ok({"items": items})
 
 
-def tournaments_list(request):
+def tournaments_list(request, resource="tournaments"):
+    if request.method == "POST":
+        from .resources import resource_view
+        return resource_view(request, resource)
     if request.method != "GET":
         return _method_not_allowed()
 
@@ -404,7 +412,7 @@ def tournaments_list(request):
         queryset = queryset.filter(kind=kind)
 
     discipline = request.GET.get("discipline", "").strip()
-    valid_disciplines = {choice[0] for choice in Tournament.DISCIPLINE_CHOICES}
+    valid_disciplines = {choice[0] for choice in discipline_choices(Tournament.DISCIPLINE_CHOICES)}
     if discipline in valid_disciplines:
         queryset = queryset.filter(discipline=discipline)
 
@@ -438,25 +446,19 @@ def global_search(request):
             status=400,
         )
 
-    articles = (
-        Article.objects.filter(status=Article.STATUS_PUBLISHED)
-        .filter(Q(title__icontains=q) | Q(excerpt__icontains=q) | Q(content__icontains=q))
-        .order_by("-published_at")[:5]
-    )
-    teams = Team.objects.filter(is_active=True, name__icontains=q).order_by("name")[:5]
-    tournaments = public_tournaments().filter(name__icontains=q).order_by("-start_date")[:5]
-
-    return json_ok(
-        {
-            "articles": [{"title": article.title, "slug": article.slug} for article in articles],
-            "teams": [{"name": team.name, "slug": team.slug} for team in teams],
-            "tournaments": [
-                {"name": tournament.name, "slug": tournament.slug} for tournament in tournaments
-            ],
-        }
-    )
+    try:
+        page = int(request.GET.get("page", "1"))
+        if not 1 <= page <= 10000:
+            raise ValueError
+    except ValueError:
+        return json_error("validation_error", "Допустимая страница: от 1 до 10000.", status=400)
+    if len(q) > 200:
+        return json_error("validation_error", "Запрос слишком длинный.", status=400)
+    params = {field: request.GET.get(field, "").strip() for field in FILTERS}
+    return json_ok(global_results(q.casefold(), params, page))
 
 
+@ensure_csrf_cookie
 def api_root(request):
     if request.method != "GET":
         return _method_not_allowed()

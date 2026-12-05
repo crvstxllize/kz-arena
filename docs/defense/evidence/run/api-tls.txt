@@ -1,0 +1,7 @@
+HTTP GET /accounts/login/ → 308 → https://localhost:18770/accounts/login/
+POST /api/auth/login/ → 200 (ali_tablo); sessionid и csrftoken имеют Secure
+POST /api/auth/login/ → 200 (aida_kort); sessionid и csrftoken имеют Secure
+GET /api/articles/{slug}/ → 200 {"ok": true, "title": "Казахстанские боксёры увезли из Софии четыре золотые медали", "slug": "казахстан-завоевал-две-золотые-медали-на-престижном-турнире-странджа-2026"}
+POST /api/articles/ → 403 {"ok": false, "error": {"code": "forbidden", "message": "Недостаточно прав для создания статьи.", "details": {}}}
+PUT /api/matches/6/result/ → 200 {"ok": true, "data": {"id": 3, "match": 6, "score_a": 87, "score_b": 42, "winner": 8}}
+HTML, Match и MatchResult показывают 87 : 42; три контрольных GET за 62.0 мс.

@@ -1,0 +1,13 @@
+Operations to perform:
+  Apply all migrations: accounts, admin, articles, auth, comments, contenttypes, core, interactions, sessions, taxonomy, teams, tournaments
+Running migrations:
+  Applying articles.0003_articleteam_article_teams_and_more... OK
+  Applying articles.0004_alter_article_discipline... OK
+  Applying articles.0005_search_vector... OK
+  Applying articles.0006_article_article_public_order_idx_and_more... OK
+  Applying core.0002_flushedviewbatch... OK
+  Applying taxonomy.0002_discipline... OK
+  Applying taxonomy.0003_seed_disciplines... OK
+  Applying teams.0007_alter_team_discipline... OK
+  Applying tournaments.0007_reconcile_results... OK
+  Applying tournaments.0008_alter_match_discipline_alter_tournament_discipline... OK

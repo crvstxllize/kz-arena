@@ -1,4 +1,5 @@
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
+from django.db import transaction
 
 EDITORS_GROUP_NAME = "Editors"
 
@@ -40,28 +41,27 @@ def get_role_label(user):
     return "Пользователь"
 
 
+
+ADMIN_APP_LABELS = ("taxonomy", "articles", "teams", "tournaments", "comments", "interactions")
+
+
+def portal_admin_group():
+    admins, _ = Group.objects.get_or_create(name="Portal administrators")
+    admins.permissions.set(Permission.objects.filter(content_type__app_label__in=ADMIN_APP_LABELS))
+    return admins
+
+
+@transaction.atomic
 def set_user_role(user, role):
-    editors_group, _ = Group.objects.get_or_create(name=EDITORS_GROUP_NAME)
-
-    if role == "admin":
-        user.is_staff = True
-        user.is_superuser = False
-        user.groups.remove(editors_group)
-        user.save(update_fields=["is_staff", "is_superuser"])
-        return
-
+    if role not in {"admin", "editor", "user"}:
+        raise ValueError("Unknown role.")
+    editors, _ = Group.objects.get_or_create(name=EDITORS_GROUP_NAME)
+    admins = portal_admin_group()
+    user.is_staff = role == "admin"
+    user.is_superuser = False
+    user.save(update_fields=["is_staff", "is_superuser"])
+    user.groups.remove(editors, admins)
     if role == "editor":
-        user.is_staff = False
-        user.is_superuser = False
-        user.save(update_fields=["is_staff", "is_superuser"])
-        user.groups.add(editors_group)
-        return
-
-    if role == "user":
-        user.is_staff = False
-        user.is_superuser = False
-        user.groups.remove(editors_group)
-        user.save(update_fields=["is_staff", "is_superuser"])
-        return
-
-    raise ValueError("Unknown role.")
+        user.groups.add(editors)
+    elif role == "admin":
+        user.groups.add(admins)

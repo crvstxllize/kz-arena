@@ -1,4 +1,5 @@
-﻿from django.contrib import messages
+from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordChangeView
@@ -39,7 +40,7 @@ def _resolve_role(user):
 
 
 def _client_ip(request):
-    forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR", "") if settings.TRUST_PROXY_IP else ""
     if forwarded_for:
         return forwarded_for.split(",")[0].strip()
     return (request.META.get("REMOTE_ADDR") or "unknown").strip()
@@ -57,9 +58,13 @@ def _is_login_rate_limited(request, username):
 
 def _bump_login_failures(request, username):
     key = _login_rate_limit_key(request, username)
-    attempts = cache.get(key, 0) + 1
-    cache.set(key, attempts, LOGIN_RATE_LIMIT_WINDOW_SECONDS)
-    return attempts
+    if cache.add(key, 1, LOGIN_RATE_LIMIT_WINDOW_SECONDS):
+        return 1
+    try:
+        return cache.incr(key)
+    except ValueError:
+        cache.add(key, 1, LOGIN_RATE_LIMIT_WINDOW_SECONDS)
+        return 1
 
 
 def _clear_login_failures(request, username):
@@ -257,3 +262,8 @@ class AccountPasswordChangeView(PasswordChangeView):
     def form_valid(self, form):
         messages.success(self.request, "Пароль успешно изменен.")
         return super().form_valid(form)
+
+@login_required
+def feed_view(request):
+    from articles.services import personal_feed
+    return render(request, "accounts/feed.html", {"page_title": "Моя лента", "items": personal_feed(request.user)})

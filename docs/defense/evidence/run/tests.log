@@ -1,0 +1,187 @@
+Found 17 test(s).
+Creating test database for alias 'default' ('test_arena')...
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: accounts, admin, articles, auth, comments, contenttypes, core, interactions, sessions, taxonomy, teams, tournaments
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying accounts.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying teams.0001_initial... OK
+  Applying teams.0002_team_city_team_source_updated_at_team_source_url_and_more... OK
+  Applying teams.0003_team_is_active_team_is_manual_and_more... OK
+  Applying teams.0004_player_last_verified_at_player_source_url... OK
+  Applying teams.0005_mark_all_teams_manual... OK
+  Applying teams.0006_team_is_example_alter_team_discipline... OK
+  Applying taxonomy.0001_initial... OK
+  Applying articles.0001_initial... OK
+  Applying articles.0002_alter_article_discipline... OK
+  Applying articles.0003_articleteam_article_teams_and_more... OK
+  Applying articles.0004_alter_article_discipline... OK
+  Applying articles.0005_search_vector... OK
+  Applying articles.0006_article_article_public_order_idx_and_more... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying comments.0001_initial... OK
+  Applying core.0001_initial... OK
+  Applying core.0002_flushedviewbatch... OK
+  Applying interactions.0001_initial... OK
+  Applying interactions.0002_articlerating_and_more... OK
+  Applying sessions.0001_initial... OK
+  Applying taxonomy.0002_discipline... OK
+  Applying taxonomy.0003_seed_disciplines... OK
+  Applying teams.0007_alter_team_discipline... OK
+  Applying tournaments.0001_initial... OK
+  Applying tournaments.0002_match_source_updated_at_match_source_url_and_more... OK
+  Applying tournaments.0003_tournament_manual_fields_and_seed... OK
+  Applying tournaments.0004_tournament_matches_count... OK
+  Applying tournaments.0005_match_manual_fields_and_seed... OK
+  Applying tournaments.0006_alter_match_options_alter_matchresult_options_and_more... OK
+  Applying tournaments.0007_reconcile_results... OK
+  Applying tournaments.0008_alter_match_discipline_alter_tournament_discipline... OK
+System check identified no issues (0 silenced).
+test_all_92_contracts (api.tests.AppendixTests.test_all_92_contracts) ... 2026-12-05 20:06:24,782 [WARNING] django.request: Unauthorized: /api/users/
+2026-12-05 20:06:24,809 [WARNING] django.request: Forbidden: /api/users/
+2026-12-05 20:06:24,845 [WARNING] django.request: Unauthorized: /api/users/
+2026-12-05 20:06:24,869 [WARNING] django.request: Not Found: /api/users/5/
+2026-12-05 20:06:24,870 [WARNING] django.request: Unauthorized: /api/profiles/
+2026-12-05 20:06:24,937 [WARNING] django.request: Forbidden: /api/profiles/3/
+2026-12-05 20:06:24,939 [WARNING] django.request: Forbidden: /api/profiles/3/
+2026-12-05 20:06:24,941 [WARNING] django.request: Forbidden: /api/profiles/3/
+2026-12-05 20:06:24,941 [WARNING] django.request: Unauthorized: /api/profiles/
+2026-12-05 20:06:24,953 [WARNING] django.request: Not Found: /api/profiles/3/
+2026-12-05 20:06:24,954 [WARNING] django.request: Unauthorized: /api/categories/
+2026-12-05 20:06:24,955 [WARNING] django.request: Forbidden: /api/categories/
+2026-12-05 20:06:24,973 [WARNING] django.request: Not Found: /api/categories/2/
+2026-12-05 20:06:24,973 [WARNING] django.request: Unauthorized: /api/tags/
+2026-12-05 20:06:24,975 [WARNING] django.request: Forbidden: /api/tags/
+2026-12-05 20:06:24,996 [WARNING] django.request: Not Found: /api/tags/2/
+2026-12-05 20:06:24,996 [WARNING] django.request: Unauthorized: /api/teams/
+2026-12-05 20:06:24,999 [WARNING] django.request: Forbidden: /api/teams/
+2026-12-05 20:06:25,052 [WARNING] django.request: Not Found: /api/teams/10/
+2026-12-05 20:06:25,052 [WARNING] django.request: Unauthorized: /api/players/
+2026-12-05 20:06:25,054 [WARNING] django.request: Forbidden: /api/players/
+2026-12-05 20:06:25,068 [WARNING] django.request: Not Found: /api/players/1/
+2026-12-05 20:06:25,069 [WARNING] django.request: Unauthorized: /api/tournaments/
+2026-12-05 20:06:25,070 [WARNING] django.request: Forbidden: /api/tournaments/
+2026-12-05 20:06:25,104 [WARNING] django.request: Not Found: /api/tournaments/9/
+2026-12-05 20:06:25,104 [WARNING] django.request: Unauthorized: /api/matches/
+2026-12-05 20:06:25,106 [WARNING] django.request: Forbidden: /api/matches/
+2026-12-05 20:06:25,136 [WARNING] django.request: Not Found: /api/matches/7/
+2026-12-05 20:06:25,136 [WARNING] django.request: Unauthorized: /api/match-results/
+2026-12-05 20:06:25,138 [WARNING] django.request: Forbidden: /api/match-results/
+2026-12-05 20:06:25,169 [WARNING] django.request: Not Found: /api/match-results/3/
+2026-12-05 20:06:25,170 [WARNING] django.request: Unauthorized: /api/comments/
+2026-12-05 20:06:25,183 [WARNING] django.request: Not Found: /api/comments/1/
+2026-12-05 20:06:25,183 [WARNING] django.request: Unauthorized: /api/reactions/
+2026-12-05 20:06:25,189 [WARNING] django.request: Forbidden: /api/reactions/1/
+2026-12-05 20:06:25,191 [WARNING] django.request: Forbidden: /api/reactions/1/
+2026-12-05 20:06:25,192 [WARNING] django.request: Forbidden: /api/reactions/1/
+2026-12-05 20:06:25,192 [WARNING] django.request: Unauthorized: /api/reactions/
+2026-12-05 20:06:25,202 [WARNING] django.request: Not Found: /api/reactions/1/
+2026-12-05 20:06:25,202 [WARNING] django.request: Unauthorized: /api/favorites/
+2026-12-05 20:06:25,208 [WARNING] django.request: Forbidden: /api/favorites/1/
+2026-12-05 20:06:25,210 [WARNING] django.request: Forbidden: /api/favorites/1/
+2026-12-05 20:06:25,211 [WARNING] django.request: Forbidden: /api/favorites/1/
+2026-12-05 20:06:25,212 [WARNING] django.request: Unauthorized: /api/favorites/
+2026-12-05 20:06:25,221 [WARNING] django.request: Not Found: /api/favorites/1/
+2026-12-05 20:06:25,221 [WARNING] django.request: Unauthorized: /api/subscriptions/
+2026-12-05 20:06:25,230 [WARNING] django.request: Forbidden: /api/subscriptions/1/
+2026-12-05 20:06:25,231 [WARNING] django.request: Forbidden: /api/subscriptions/1/
+2026-12-05 20:06:25,232 [WARNING] django.request: Forbidden: /api/subscriptions/1/
+2026-12-05 20:06:25,233 [WARNING] django.request: Unauthorized: /api/subscriptions/
+2026-12-05 20:06:25,244 [WARNING] django.request: Not Found: /api/subscriptions/1/
+2026-12-05 20:06:25,245 [WARNING] django.request: Unauthorized: /api/article-categories/
+2026-12-05 20:06:25,246 [WARNING] django.request: Forbidden: /api/article-categories/
+2026-12-05 20:06:25,251 [WARNING] django.request: Unauthorized: /api/article-categories/
+2026-12-05 20:06:25,264 [WARNING] django.request: Not Found: /api/article-categories/1/
+2026-12-05 20:06:25,264 [WARNING] django.request: Unauthorized: /api/article-tags/
+2026-12-05 20:06:25,266 [WARNING] django.request: Forbidden: /api/article-tags/
+2026-12-05 20:06:25,271 [WARNING] django.request: Unauthorized: /api/article-tags/
+2026-12-05 20:06:25,283 [WARNING] django.request: Not Found: /api/article-tags/1/
+2026-12-05 20:06:25,284 [WARNING] django.request: Unauthorized: /api/article-teams/
+2026-12-05 20:06:25,285 [WARNING] django.request: Forbidden: /api/article-teams/
+2026-12-05 20:06:25,290 [WARNING] django.request: Unauthorized: /api/article-teams/
+2026-12-05 20:06:25,302 [WARNING] django.request: Not Found: /api/article-teams/1/
+2026-12-05 20:06:25,311 [WARNING] django.request: Not Found: /api/articles/missing/
+2026-12-05 20:06:25,312 [WARNING] django.request: Bad Request: /api/articles/
+2026-12-05 20:06:25,314 [WARNING] django.request: Bad Request: /api/articles/
+2026-12-05 20:06:25,315 [WARNING] django.request: Forbidden: /api/articles/
+2026-12-05 20:06:25,323 [WARNING] django.request: Not Found: /api/articles/12345678/
+2026-12-05 20:06:25,361 [WARNING] django.request: Forbidden: /api/users/4/role/
+ok
+test_limits_moderation_and_idempotence (api.tests.AppendixTests.test_limits_moderation_and_idempotence) ... 2026-12-05 20:06:25,525 [WARNING] django.request: Too Many Requests: /api/comments/
+2026-12-05 20:06:25,548 [WARNING] django.request: Forbidden: /api/comments/6/
+2026-12-05 20:06:25,609 [WARNING] django.request: Not Found: /api/comments/6/
+2026-12-05 20:06:25,657 [WARNING] django.request: Unauthorized: /api/auth/login/
+2026-12-05 20:06:25,659 [WARNING] django.request: Unauthorized: /api/auth/login/
+2026-12-05 20:06:25,666 [WARNING] django.request: Unauthorized: /api/auth/login/
+2026-12-05 20:06:25,677 [WARNING] django.request: Unauthorized: /api/auth/login/
+2026-12-05 20:06:25,682 [WARNING] django.request: Unauthorized: /api/auth/login/
+2026-12-05 20:06:25,685 [WARNING] django.request: Too Many Requests: /api/auth/login/
+ok
+test_result_rolls_back_if_second_write_fails (api.tests.AppendixTests.test_result_rolls_back_if_second_write_fails) ... ok
+test_search_changes_after_publish_edit_and_unpublish (articles.tests.PublicationWorkflows.test_search_changes_after_publish_edit_and_unpublish) ... ok
+test_staff_admin_can_add_discipline_and_filter_it (articles.tests.PublicationWorkflows.test_staff_admin_can_add_discipline_and_filter_it) ... ok
+test_subscription_ui_is_idempotent_and_filters_feed (articles.tests.PublicationWorkflows.test_subscription_ui_is_idempotent_and_filters_feed) ... ok
+test_dashboard_can_edit_legacy_team_and_persist_changes_in_db (teams.tests.TeamDashboardCrudTests.test_dashboard_can_edit_legacy_team_and_persist_changes_in_db) ... ok
+test_example_team_detail_shows_name_and_discipline_placeholder (teams.tests.TeamPublicPagesTests.test_example_team_detail_shows_name_and_discipline_placeholder) ... ok
+test_team_detail_uses_database_only_and_hides_source_markers (teams.tests.TeamPublicPagesTests.test_team_detail_uses_database_only_and_hides_source_markers) ... ok
+test_team_list_uses_database_only_and_hides_source_markers (teams.tests.TeamPublicPagesTests.test_team_list_uses_database_only_and_hides_source_markers) ... ok
+test_editor_can_open_matches_dashboard_and_create_match (tournaments.tests.MatchDashboardCrudTests.test_editor_can_open_matches_dashboard_and_create_match) ... ok
+test_regular_user_cannot_access_matches_dashboard (tournaments.tests.MatchDashboardCrudTests.test_regular_user_cannot_access_matches_dashboard) ... 2026-12-05 20:06:28,100 [WARNING] django.request: Forbidden (Permission denied): /dashboard/matches/
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/decorators.py", line 23, in _wrapper_view
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/dashboard/decorators.py", line 13, in _wrapped_view
+    raise PermissionDenied("У вас нет доступа к dashboard.")
+django.core.exceptions.PermissionDenied: У вас нет доступа к dashboard.
+ok
+test_seeded_matches_are_rendered_from_database_only (tournaments.tests.MatchPublicPagesTests.test_seeded_matches_are_rendered_from_database_only) ... ok
+test_team_detail_shows_upcoming_matches_from_database_only (tournaments.tests.MatchPublicPagesTests.test_team_detail_shows_upcoming_matches_from_database_only) ... ok
+test_editor_can_open_tournaments_dashboard_and_create_tournament (tournaments.tests.TournamentDashboardCrudTests.test_editor_can_open_tournaments_dashboard_and_create_tournament) ... ok
+test_regular_user_cannot_access_tournaments_dashboard (tournaments.tests.TournamentDashboardCrudTests.test_regular_user_cannot_access_tournaments_dashboard) ... 2026-12-05 20:06:28,749 [WARNING] django.request: Forbidden (Permission denied): /dashboard/tournaments/
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/decorators.py", line 23, in _wrapper_view
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/dashboard/decorators.py", line 13, in _wrapped_view
+    raise PermissionDenied("У вас нет доступа к dashboard.")
+django.core.exceptions.PermissionDenied: У вас нет доступа к dashboard.
+ok
+test_seeded_tournaments_are_rendered_from_database_only (tournaments.tests.TournamentPublicPagesTests.test_seeded_tournaments_are_rendered_from_database_only) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 4.077s
+
+OK
+Destroying test database for alias 'default' ('test_arena')...

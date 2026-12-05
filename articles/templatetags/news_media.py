@@ -83,13 +83,13 @@ def _resolve_discipline(article):
     categories = getattr(article, "categories", None)
     if categories is not None:
         try:
-            parts.extend(categories.values_list("name", flat=True))
+            parts.extend(category.name for category in categories.all())
         except Exception:
             pass
     tags = getattr(article, "tags", None)
     if tags is not None:
         try:
-            parts.extend(tags.values_list("name", flat=True))
+            parts.extend(tag.name for tag in tags.all())
         except Exception:
             pass
 

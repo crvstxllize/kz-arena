@@ -49,12 +49,14 @@ class DashboardArticleForm(forms.ModelForm):
             "discipline",
             "categories",
             "tags",
+            "teams",
             "cover",
             "is_featured",
         ]
         widgets = {
             "categories": CheckboxSelectMultiple(),
             "tags": CheckboxSelectMultiple(),
+            "teams": CheckboxSelectMultiple(),
             "excerpt": forms.Textarea(attrs={"rows": 3}),
             "content": forms.Textarea(attrs={"rows": 10}),
             "cover": forms.ClearableFileInput(attrs={"accept": ".jpg,.jpeg,.png,.webp"}),
@@ -67,6 +69,7 @@ class DashboardArticleForm(forms.ModelForm):
             "discipline": "Дисциплина",
             "categories": "Категории",
             "tags": "Теги",
+            "teams": "Связанные команды",
             "cover": "Обложка",
             "is_featured": "Показывать как главное",
         }

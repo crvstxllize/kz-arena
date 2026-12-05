@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% load static %}
 
 {% block content %}
@@ -12,7 +12,7 @@
     {% csrf_token %}
 
     {% for field in form %}
-      <div class="form-row{% if field.name == 'categories' or field.name == 'tags' %} checklist-row{% endif %}{% if field.name == 'cover' %} cover-row{% endif %}">
+      <div class="form-row{% if field.name == 'categories' or field.name == 'tags' or field.name == 'teams' %} checklist-row{% endif %}{% if field.name == 'cover' %} cover-row{% endif %}">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {% if field.name == 'cover' and article and article.cover %}
           <div class="dashboard-cover-preview">
@@ -24,7 +24,7 @@
           </div>
         {% endif %}
 
-        {% if field.name == 'categories' or field.name == 'tags' %}
+        {% if field.name == 'categories' or field.name == 'tags' or field.name == 'teams' %}
           <div class="dash-checklist">
             {{ field }}
           </div>

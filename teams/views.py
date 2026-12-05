@@ -1,9 +1,15 @@
-﻿from django.core.paginator import Paginator
+from taxonomy.registry import discipline_choices
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.views.decorators.http import require_POST
+from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from articles.models import Article
+from interactions.models import Subscription
 from tournaments.catalog import public_matches
 from tournaments.models import Match
 
@@ -66,7 +72,7 @@ def team_list(request):
     if kind in {Team.KIND_SPORT, Team.KIND_ESPORT}:
         queryset = queryset.filter(kind=kind)
 
-    valid_disciplines = {choice[0] for choice in Team.DISCIPLINE_CHOICES}
+    valid_disciplines = {choice[0] for choice in discipline_choices(Team.DISCIPLINE_CHOICES)}
     if discipline in valid_disciplines:
         queryset = queryset.filter(discipline=discipline)
 
@@ -89,7 +95,7 @@ def team_list(request):
                 "discipline": discipline,
             },
             "pagination_query": query_params.urlencode(),
-            "discipline_choices": Team.DISCIPLINE_CHOICES,
+            "discipline_choices": discipline_choices(Team.DISCIPLINE_CHOICES),
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},
                 {"label": "Команды", "url": None},
@@ -120,13 +126,12 @@ def team_detail(request, slug):
     related_articles = (
         Article.objects.filter(
             status=Article.STATUS_PUBLISHED,
-            discipline=team.discipline,
+            teams=team,
         )
+        .defer("content", "search_vector")
         .select_related("author")
         .prefetch_related("categories", "tags")
         .order_by("-published_at")[:4]
-        if team.discipline
-        else Article.objects.none()
     )
 
     return render(
@@ -134,6 +139,7 @@ def team_detail(request, slug):
         "teams/team_detail.html",
         {
             "team": team,
+            "subscribed": request.user.is_authenticated and Subscription.objects.filter(user=request.user, team=team).exists(),
             "upcoming_matches": upcoming_matches,
             "related_articles": related_articles,
             "page_title": team.name,
@@ -145,3 +151,24 @@ def team_detail(request, slug):
             ],
         },
     )
+
+@login_required
+@require_POST
+@transaction.atomic
+def team_subscription(request, slug):
+    team = get_object_or_404(Team, slug=slug, is_active=True)
+    User.objects.select_for_update().get(pk=request.user.pk)
+    subscriptions = Subscription.objects.filter(user=request.user, team=team)
+    if request.POST.get("subscribed") == "1":
+        if not subscriptions.exists():
+            Subscription.objects.create(user=request.user, team=team)
+    else:
+        subscriptions.delete()
+    return redirect("teams:team_detail", slug=team.slug)
+
+
+def player_detail(request, slug):
+    from .models import Player
+
+    player = get_object_or_404(Player.objects.select_related("team"), slug=slug, team__is_active=True)
+    return render(request, "teams/player_detail.html", {"player": player, "page_title": player.name})

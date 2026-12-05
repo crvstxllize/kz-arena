@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+.private
+.srs2-worktree
+venv
+.venv
+**/__pycache__
+*.pyc
+db.sqlite3*
+backups
+logs
+media
+staticfiles
+docs/defense/evidence

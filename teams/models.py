@@ -1,6 +1,8 @@
-﻿from django.db import models
+from django.db import models
 
 from core.utils import generate_unique_slug
+from taxonomy.fields import DisciplineCodeField
+from taxonomy.registry import discipline_choices
 
 
 class Team(models.Model):
@@ -39,7 +41,11 @@ class Team(models.Model):
     name = models.CharField(max_length=120, unique=True)
     slug = models.SlugField(max_length=255, unique=True, blank=True)
     kind = models.CharField(max_length=20, choices=CONTENT_KIND_CHOICES)
-    discipline = models.CharField(max_length=20, choices=DISCIPLINE_CHOICES, blank=True)
+    discipline = DisciplineCodeField(max_length=20, blank=True)
+
+    def get_discipline_display(self):
+        names = dict(discipline_choices(self.DISCIPLINE_CHOICES, include_inactive=True))
+        return names.get(self.discipline, self.discipline)
     description = models.TextField(blank=True)
     logo = models.ImageField(upload_to="logos/", blank=True, null=True)
     country = models.CharField(max_length=80, default="Kazakhstan")

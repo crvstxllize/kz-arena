@@ -1,0 +1,115 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.49kB done
+#1 DONE 0.0s
+
+#2 [migrate internal] load build definition from Dockerfile
+#2 transferring dockerfile: 424B done
+#2 DONE 0.0s
+
+#3 [views internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 0.0s
+
+#4 [migrate internal] load .dockerignore
+#4 transferring context: 180B done
+#4 DONE 0.0s
+
+#5 [views 1/6] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#5 resolve docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b 0.0s done
+#5 DONE 0.0s
+
+#6 [web internal] load build context
+#6 transferring context: 63.48kB 0.0s done
+#6 transferring context: 63.48kB 0.0s done
+#6 DONE 0.0s
+
+#7 [web 2/6] WORKDIR /app
+#7 CACHED
+
+#8 [web 3/6] COPY requirements.txt .
+#8 CACHED
+
+#9 [web 4/6] RUN pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [web 5/6] COPY . .
+#10 DONE 0.2s
+
+#11 [views 6/6] RUN SECRET_KEY=collectstatic-build DEBUG=0 python manage.py collectstatic --noinput
+#11 2.219
+#11 2.219 172 static files copied to '/app/staticfiles', 728 post-processed.
+#11 DONE 2.3s
+
+#12 [web] exporting to image
+#12 exporting layers
+#12 exporting layers 0.4s done
+#12 exporting manifest sha256:1ff61ff3e12fd37443cf5477f8ed7e972eb5b447c672d34441f49d9353ca271a 0.0s done
+#12 exporting config sha256:6626af7c75aa5a54fa319923ba850519e1a9e60cac7f9ad0839aaed74bcaa98a 0.0s done
+#12 exporting attestation manifest sha256:08d7dc64898c5800eb986a9c9c98a7f9baee49a37557999312d2238b8c7259dc 0.0s done
+#12 exporting manifest list sha256:df9bc8df35a56efe74ec5c39e08f92ff46dff29e718b694e532b0093e76379f7 done
+#12 naming to docker.io/library/kz-srs2-clean-web:latest done
+#12 unpacking to docker.io/library/kz-srs2-clean-web:latest
+#12 unpacking to docker.io/library/kz-srs2-clean-web:latest 0.3s done
+#12 DONE 0.8s
+
+#13 [migrate] exporting to image
+#13 exporting layers 0.4s done
+#13 exporting manifest sha256:e9438665c9d69d0ca65e71ec8d0c7067339e2fa8ba6b928f8fdeae984e778394 done
+#13 exporting config sha256:7369bb26d5565ff01bf455534ce446121a01c6e1c3445bb4efbf5081b57f864c 0.0s done
+#13 exporting attestation manifest sha256:8804917ccfeb52b8a0c9dd5d72e1d7ecfe43272e06c6797511539efd9e691b24 0.0s done
+#13 exporting manifest list sha256:34b6c3dd1a6f1d76942d354f48a81282efb4aaf2a5009483a6c39b250b89d77c done
+#13 naming to docker.io/library/kz-srs2-clean-migrate:latest done
+#13 unpacking to docker.io/library/kz-srs2-clean-migrate:latest 0.3s done
+#13 DONE 0.8s
+
+#14 [views] exporting to image
+#14 exporting layers 0.4s done
+#14 exporting manifest sha256:201a3edae3828de49b244fc4e71158bd41b522993b35e023e5089fb0617cc9e7 0.0s done
+#14 exporting config sha256:d5f057444efca5c670159251d5fa9068bad581f475ba03bd9ac29dd607da40a3 0.0s done
+#14 exporting attestation manifest sha256:310eb25d3374a94911e1f76c582658af21f6c9462c2e26ec989b660df31aca3a 0.0s done
+#14 exporting manifest list sha256:53d6c3d09479446c216b950f247dabf1789a1c2d4c0cb8e7c2e19979e164247f done
+#14 naming to docker.io/library/kz-srs2-clean-views:latest done
+#14 unpacking to docker.io/library/kz-srs2-clean-views:latest 0.3s done
+#14 DONE 0.8s
+
+#15 [migrate] resolving provenance for metadata file
+#15 DONE 0.0s
+
+#16 [web] resolving provenance for metadata file
+#16 DONE 0.0s
+
+#17 [views] resolving provenance for metadata file
+#17 DONE 0.0s
+ kz-srs2-clean-migrate  Built
+ kz-srs2-clean-web  Built
+ kz-srs2-clean-views  Built
+ Container kz-srs2-clean-redis-1  Running
+ Container kz-srs2-clean-postgres-1  Running
+ Container kz-srs2-clean-backup-1  Running
+ Container kz-srs2-clean-migrate-1  Recreate
+ Container kz-srs2-clean-migrate-1  Recreated
+ Container kz-srs2-clean-views-1  Recreate
+ Container kz-srs2-clean-web-1  Recreate
+ Container kz-srs2-clean-web-1  Recreated
+ Container kz-srs2-clean-proxy-1  Running
+ Container kz-srs2-clean-monitor-1  Running
+ Container kz-srs2-clean-views-1  Recreated
+ Container kz-srs2-clean-postgres-1  Waiting
+ Container kz-srs2-clean-postgres-1  Waiting
+ Container kz-srs2-clean-redis-1  Waiting
+ Container kz-srs2-clean-redis-1  Healthy
+ Container kz-srs2-clean-postgres-1  Healthy
+ Container kz-srs2-clean-migrate-1  Starting
+ Container kz-srs2-clean-postgres-1  Healthy
+ Container kz-srs2-clean-migrate-1  Started
+ Container kz-srs2-clean-redis-1  Waiting
+ Container kz-srs2-clean-migrate-1  Waiting
+ Container kz-srs2-clean-migrate-1  Waiting
+ Container kz-srs2-clean-redis-1  Waiting
+ Container kz-srs2-clean-redis-1  Healthy
+ Container kz-srs2-clean-redis-1  Healthy
+ Container kz-srs2-clean-migrate-1  Exited
+ Container kz-srs2-clean-migrate-1  Exited
+ Container kz-srs2-clean-web-1  Starting
+ Container kz-srs2-clean-views-1  Starting
+ Container kz-srs2-clean-web-1  Started
+ Container kz-srs2-clean-views-1  Started

@@ -1,8 +1,10 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from teams.models import Team
 
@@ -15,6 +17,10 @@ class TournamentPublicPagesTests(TestCase):
         self.assertEqual(Tournament.objects.filter(is_example=False).count(), 2)
         self.assertEqual(Tournament.objects.filter(is_example=True).count(), 6)
 
+        Tournament.objects.create(
+            name="Visible SRS tournament", kind="sport",
+            start_date=timezone.localdate(), end_date=timezone.localdate() + timedelta(days=2)
+        )
         with patch(
             "lib.data_sync.refresh_sports_data",
             side_effect=AssertionError("External sync must not run for tournaments."),
@@ -22,11 +28,12 @@ class TournamentPublicPagesTests(TestCase):
             response = self.client.get(reverse("tournaments:tournament_list"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Astana Open (ATP 250)")
-        self.assertContains(response, "Almaty Open")
-        self.assertContains(response, "KZ Premier Football Spring (пример)")
-        self.assertContains(response, "Пример")
-        self.assertContains(response, "Сыграно: 28")
+        self.assertNotContains(response, "Astana Open (ATP 250)")
+        self.assertNotContains(response, "Almaty Open")
+        self.assertNotContains(response, "KZ Premier Football Spring (пример)")
+        self.assertNotContains(response, "Пример")
+        self.assertNotContains(response, "Сыграно: 28")
+        self.assertContains(response, "Visible SRS tournament")
         self.assertNotContains(response, "Источник")
         self.assertNotContains(response, "демо-режима")
         self.assertNotContains(response, "Последнее обновление")
@@ -83,6 +90,10 @@ class MatchPublicPagesTests(TestCase):
         self.assertEqual(Match.objects.filter(is_example=False).count(), 2)
         self.assertEqual(Match.objects.filter(is_example=True).count(), 3)
 
+        home = Team.objects.get(name="FC Astana")
+        away = Team.objects.get(name="FC Kairat")
+        Match.objects.create(title="Visible SRS match", kind="sport", home_team=home, away_team=away,
+                             start_datetime=timezone.now(), status=Match.STATUS_FINISHED, score_home=1, score_away=1)
         with patch(
             "lib.data_sync.refresh_sports_data",
             side_effect=AssertionError("External sync must not run for matches."),
@@ -92,18 +103,21 @@ class MatchPublicPagesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "FC Astana")
         self.assertContains(response, "FC Kairat")
-        self.assertContains(response, "1 : 1")
+        self.assertContains(response, "1:1")
         self.assertNotContains(response, "Источник")
         self.assertNotContains(response, "демо-режим")
 
     def test_team_detail_shows_upcoming_matches_from_database_only(self):
         team = Team.objects.get(name="FC Astana")
 
+        away = Team.objects.get(name="FC Kairat")
+        upcoming = Match.objects.create(title="Visible upcoming match", home_team=team, away_team=away,
+                                        start_datetime=timezone.now() + timedelta(days=1))
         response = self.client.get(reverse("teams:team_detail", args=[team.slug]))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Ближайшие матчи")
-        self.assertContains(response, "FC Kairat vs FC Astana")
+        self.assertContains(response, reverse("matches:match_detail", args=[upcoming.pk]))
         self.assertNotContains(response, "Источник")
 
 

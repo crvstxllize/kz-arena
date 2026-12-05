@@ -1,8 +1,10 @@
-﻿from django.core.exceptions import ValidationError
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, router, transaction
 from django.utils import timezone
 
 from core.utils import generate_unique_slug
+from taxonomy.fields import DisciplineCodeField
+from taxonomy.registry import discipline_choices
 
 
 class Tournament(models.Model):
@@ -50,7 +52,11 @@ class Tournament(models.Model):
     name = models.CharField(max_length=180)
     slug = models.SlugField(max_length=255, unique=True, blank=True)
     kind = models.CharField(max_length=20, choices=CONTENT_KIND_CHOICES)
-    discipline = models.CharField(max_length=20, choices=DISCIPLINE_CHOICES, blank=True)
+    discipline = DisciplineCodeField(max_length=20, blank=True)
+
+    def get_discipline_display(self):
+        names = dict(discipline_choices(self.DISCIPLINE_CHOICES, include_inactive=True))
+        return names.get(self.discipline, self.discipline)
     location = models.CharField(max_length=180, blank=True)
     city = models.CharField(max_length=120, blank=True)
     venue = models.CharField(max_length=180, blank=True)
@@ -112,6 +118,7 @@ class Tournament(models.Model):
 
 
 class Match(models.Model):
+    DISCIPLINE_CHOICES = Tournament.DISCIPLINE_CHOICES
     STATUS_UPCOMING = "upcoming"
     STATUS_LIVE = "live"
     STATUS_FINISHED = "finished"
@@ -123,7 +130,11 @@ class Match(models.Model):
 
     title = models.CharField(max_length=255, blank=True)
     kind = models.CharField(max_length=20, choices=Tournament.CONTENT_KIND_CHOICES, blank=True)
-    discipline = models.CharField(max_length=20, choices=Tournament.DISCIPLINE_CHOICES, blank=True)
+    discipline = DisciplineCodeField(max_length=20, blank=True)
+
+    def get_discipline_display(self):
+        names = dict(discipline_choices(self.DISCIPLINE_CHOICES, include_inactive=True))
+        return names.get(self.discipline, self.discipline)
     tournament = models.ForeignKey(
         Tournament,
         on_delete=models.CASCADE,
@@ -156,6 +167,7 @@ class Match(models.Model):
         indexes = [
             models.Index(fields=["tournament", "start_datetime"], name="match_tourn_start_idx"),
             models.Index(fields=["status"], name="match_status_idx"),
+            models.Index(fields=["start_datetime"], name="match_start_time_idx"),
             models.Index(
                 fields=["kind", "discipline", "start_datetime"],
                 name="match_kind_disc_dt_idx",
@@ -221,8 +233,24 @@ class Match(models.Model):
                 self.kind = self.tournament.kind
             if not self.discipline:
                 self.discipline = self.tournament.discipline
-        self.full_clean()
-        super().save(*args, **kwargs)
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=using):
+            matches = type(self).objects.using(using)
+            if self.pk:
+                matches.select_for_update().filter(pk=self.pk).first()
+            self.full_clean()
+            super().save(*args, **kwargs)
+            match = matches.only("status", "score_home", "score_away", "home_team", "away_team").get(pk=self.pk)
+            results = MatchResult.objects.using(using)
+            if match.status == self.STATUS_FINISHED:
+                from .results import winner_id
+                results.update_or_create(match_id=self.pk, defaults={
+                    "score_a": match.score_home,
+                    "score_b": match.score_away,
+                    "winner_id": winner_id(match, match.score_home, match.score_away),
+                })
+            else:
+                results.filter(match_id=self.pk).delete()
 
 
 class MatchResult(models.Model):
@@ -246,7 +274,7 @@ class MatchResult(models.Model):
 
     def clean(self):
         super().clean()
-        if self.score_a < 0 or self.score_b < 0:
+        if (self.score_a is not None and self.score_a < 0) or (self.score_b is not None and self.score_b < 0):
             raise ValidationError("Счет не может быть отрицательным.")
 
         if self.winner and self.winner_id not in {self.match.home_team_id, self.match.away_team_id}:

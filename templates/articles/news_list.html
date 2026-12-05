@@ -13,11 +13,9 @@
             <label class="filter-label" for="discipline-filter">Дисциплина</label>
             <select id="discipline-filter" class="filter-select" name="discipline">
               <option value="">Все</option>
-              <option value="football" {% if current_filters.discipline == 'football' %}selected{% endif %}>Футбол</option>
-              <option value="basketball" {% if current_filters.discipline == 'basketball' %}selected{% endif %}>Баскетбол</option>
-              <option value="cs2" {% if current_filters.discipline == 'cs2' %}selected{% endif %}>CS2</option>
-              <option value="dota2" {% if current_filters.discipline == 'dota2' %}selected{% endif %}>Dota 2</option>
-              <option value="pubg" {% if current_filters.discipline == 'pubg' %}selected{% endif %}>PUBG</option>
+              {% for value, label in discipline_choices %}
+                <option value="{{ value }}" {% if current_filters.discipline == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
             </select>
           </div>
 

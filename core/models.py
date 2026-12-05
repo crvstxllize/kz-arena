@@ -27,3 +27,8 @@ class ViewLog(models.Model):
 
     def __str__(self):
         return f"View {self.article_id} at {self.created_at}"
+
+
+class FlushedViewBatch(models.Model):
+    token = models.UUIDField(primary_key=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

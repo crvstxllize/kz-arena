@@ -2,10 +2,14 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVectorField
 from django.urls import reverse
 from django.utils import timezone
 
 from core.utils import generate_unique_slug
+from taxonomy.fields import DisciplineCodeField
+from taxonomy.registry import discipline_choices
 
 
 class Article(models.Model):
@@ -55,7 +59,11 @@ class Article(models.Model):
     excerpt = models.TextField(blank=True)
     content = models.TextField()
     kind = models.CharField(max_length=20, choices=CONTENT_KIND_CHOICES)
-    discipline = models.CharField(max_length=20, choices=DISCIPLINE_CHOICES, blank=True)
+    discipline = DisciplineCodeField(max_length=20, blank=True)
+
+    def get_discipline_display(self):
+        names = dict(discipline_choices(self.DISCIPLINE_CHOICES, include_inactive=True))
+        return names.get(self.discipline, self.discipline)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_DRAFT)
     cover = models.ImageField(upload_to="covers/", blank=True, null=True)
     author = models.ForeignKey(
@@ -65,9 +73,11 @@ class Article(models.Model):
     )
     categories = models.ManyToManyField("taxonomy.Category", blank=True, related_name="articles")
     tags = models.ManyToManyField("taxonomy.Tag", blank=True, related_name="articles")
+    teams = models.ManyToManyField("teams.Team", through="ArticleTeam", blank=True, related_name="articles")
     published_at = models.DateTimeField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    search_vector = SearchVectorField(null=True, editable=False)
     views_count = models.PositiveIntegerField(default=0)
     is_featured = models.BooleanField(default=False)
 
@@ -76,6 +86,10 @@ class Article(models.Model):
     class Meta:
         ordering = ("-published_at", "-created_at")
         indexes = [
+            GinIndex(fields=["search_vector"], name="article_search_gin"),
+            models.Index(fields=["status", "-published_at", "-created_at", "-id"], name="article_public_order_idx"),
+            models.Index(fields=["status", "kind", "-published_at", "-created_at", "-id"], name="article_kind_order_idx"),
+            models.Index(fields=["status", "discipline", "-published_at", "-created_at", "-id"], name="article_discipline_order_idx"),
             models.Index(fields=["status", "-published_at"]),
             models.Index(fields=["kind", "discipline"]),
             models.Index(fields=["is_featured"]),
@@ -137,3 +151,14 @@ class MediaAsset(models.Model):
 
     def __str__(self):
         return f"Asset for {self.article.title}"
+
+
+class ArticleTeam(models.Model):
+    article = models.ForeignKey(Article, on_delete=models.CASCADE)
+    team = models.ForeignKey("teams.Team", on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["article", "team"], name="unique_article_team")
+        ]
+        indexes = [models.Index(fields=["team", "article"], name="article_team_lookup_idx")]

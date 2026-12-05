@@ -5,7 +5,7 @@
   <a href="{% url 'dashboard:tournament_list' %}"{% if current == 'tournament_list' %} aria-current="page"{% endif %}>Турниры</a>
   <a href="{% url 'dashboard:match_list' %}"{% if current == 'match_list' %} aria-current="page"{% endif %}>Матчи</a>
   {% if can_manage_users %}
-    <a href="{% url 'dashboard:user_list' %}"{% if current == 'user_list' %} aria-current="page"{% endif %}>Модерация пользователей</a>
+    <a class="editor-nav__moderation" href="{% url 'dashboard:user_list' %}"{% if current == 'user_list' %} aria-current="page"{% endif %}>Модерация пользователей</a>
   {% endif %}
 </nav>
 {% endwith %}

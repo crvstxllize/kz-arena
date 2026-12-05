@@ -1246,3 +1246,5 @@ html[data-theme="dark"] ::selection { background: var(--action); color: white; }
 ::view-transition-new(root) {
   animation: theme-wave 500ms cubic-bezier(.25,.65,.35,1) both;
 }
+
+.editor-nav__moderation { margin-inline-start: auto; }

@@ -21,7 +21,7 @@ from interactions.models import Favorite, Reaction
 from taxonomy.models import Category, Tag
 from teams.models import Player, Team
 from tournaments.catalog import legacy_tournaments
-from tournaments.models import Match, MatchResult, Tournament
+from tournaments.models import Match, Tournament
 
 DATA = Path(catalog.__file__).parent
 DOMAIN = "archive.kz-arena.test"
@@ -32,7 +32,7 @@ def stamp(day, hour=13):
 
 
 def local_credentials():
-    directory = settings.BASE_DIR / ".private"
+    directory = Path(os.environ.get("PORTAL_CREDENTIAL_DIR", settings.BASE_DIR / ".private"))
     directory.mkdir(mode=0o700, exist_ok=True)
     path = directory / "portal-accounts.json"
     if not path.exists():
@@ -102,11 +102,12 @@ def article_content(story):
     sources = [story["source"], *story.get("additional_sources", [])]
     label = "Источник" if len(sources) == 1 else "Источники"
     credits = f"{label}: " + "\n".join(sources)
-    credits += f'\nТематическая фотография: https://www.pexels.com/photo/{story["photo"]}/'
+    if story.get("photo_available", True):
+        credits += f'\nТематическая фотография: https://www.pexels.com/photo/{story["photo"]}/'
     return "\n\n".join([*story["paragraphs"], credits])
 
 
-def articles(stories, users, covers):
+def articles(stories, users, covers, teams):
     editors = {user.username: user for user in users["editor"]}
     for index, story in enumerate(stories):
         key = story["key"]
@@ -120,8 +121,13 @@ def articles(stories, users, covers):
                           cover=covers[key]))
         article.categories.add(Category.objects.get_or_create(name="Киберспорт" if esports else "Спорт")[0])
         article.tags.add(Tag.objects.get_or_create(name=story["tag"])[0])
-        MediaAsset.objects.update_or_create(article=article, file=covers[key], defaults={
-            "caption": "Тематическая фотография из коллекции Pexels. Ссылка на оригинал приведена под материалом."})
+        if covers[key]:
+            MediaAsset.objects.update_or_create(article=article, file=covers[key], defaults={
+                "caption": "Тематическая фотография из коллекции Pexels. Ссылка на оригинал приведена под материалом."})
+        # These archive stories explicitly name one of the catalog teams.
+        links = {"chelsea": "Astana", "celtic": "Kairat", "madrid": "Kairat"}
+        if key in links:
+            article.teams.add(teams[links[key]])
         activity(article, story, index, users["user"])
 
 
@@ -134,6 +140,10 @@ def clubs():
             art = settings.BASE_DIR / "static/teams/logos" / filename
         else:
             art = media.ART / (("barys" if slug == "golden-barys" else art_key) + ".png")
+        existing = Team.objects.filter(slug=slug).first() or Team.objects.filter(name=name).first()
+        if existing and existing.slug != slug:
+            existing.slug = slug
+            existing.save(update_fields=["slug"])
         team, _ = Team.objects.update_or_create(slug=slug, defaults=dict(
             name=name, city=city, description=description, discipline=discipline,
             country="Россия" if slug == "golden-barys" else "Казахстан",
@@ -192,9 +202,6 @@ def tournaments(teams):
                 defaults=dict(home_team=home, away_team=away, title=f"{home.name} — {away.name}",
                               status="finished" if score else "upcoming", score_home=score[0] if score else None,
                               score_away=score[1] if score else None, city=city, venue=venue, is_example=True))
-            if score:
-                winner = None if score[0] == score[1] else (home if score[0] > score[1] else away)
-                MatchResult.objects.update_or_create(match=match, defaults=dict(score_a=score[0], score_b=score[1], winner=winner))
             media.fixture_badge(match)
         tour.refresh_status()
         tour.matches_count = tour.matches.count()
@@ -207,18 +214,28 @@ class Command(BaseCommand):
     help = "Загрузить редакционный архив, иллюстрированные составы и календарь KZ Arena."
 
     def add_arguments(self, parser):
+        parser.add_argument("--offline", action="store_true", help="Use bundled placeholders if archive photos are unavailable.")
         parser.add_argument("--photo-cache", type=Path, default=settings.BASE_DIR / ".private/photo-cache")
 
     def handle(self, *args, **options):
         logging.getLogger("PIL").setLevel(logging.WARNING)
         stories = json.loads((DATA / "stories.json").read_text())
-        covers = {s["key"]: media.prepare_cover(s, options["photo_cache"]) for s in stories}
+        covers = {}
+        for story in stories:
+            filename = f"{media.ROOT}/photos/{story['photo']}.png"
+            article_cover = settings.MEDIA_ROOT / filename
+            if options["offline"] and not article_cover.is_file():
+                story["photo_available"] = False
+                covers[story["key"]] = None
+            else:
+                covers[story["key"]] = media.prepare_cover(story, options["photo_cache"])
         passwords = local_credentials()
         with transaction.atomic():
             if connection.vendor == "postgresql":
                 with connection.cursor() as cursor:
                     cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ["kz-arena:portal-archive"])
             users = accounts(passwords)
-            articles(stories, users, covers)
-            tournaments(clubs())
+            teams = clubs()
+            articles(stories, users, covers, teams)
+            tournaments(teams)
         self.stdout.write(f"Архив готов. Публикаций: {len(stories)}, команд: {len(catalog.CLUBS)}, турниров: {len(catalog.SERIES)}.")

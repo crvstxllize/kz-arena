@@ -11,9 +11,9 @@ PUBLIC_NEWS_ORDERING = ("-published_at", "-created_at", "-id")
 
 
 def home(request):
-    Article.sanitize_published_timestamps()
     published = (
         Article.objects.filter(status=Article.STATUS_PUBLISHED)
+        .defer("content", "search_vector")
         .select_related("author")
         .prefetch_related("categories", "tags")
     )
@@ -77,3 +77,11 @@ def custom_404(request, exception):
 
 def custom_500(request):
     return render(request, "core/500.html", status=500)
+
+
+def search(request):
+    from articles.search import global_results
+
+    q = request.GET.get("q", "").strip()
+    results = global_results(q.casefold(), {}, 1) if 2 <= len(q) <= 200 else None
+    return render(request, "core/search.html", {"page_title": "Поиск", "query": q, "results": results})
