@@ -1,4 +1,51 @@
-﻿# KZ Arena
+# KZ Arena
+
+## СРС №2 — запуск на Mac
+
+Нужны Docker Desktop и Docker Compose v2. PostgreSQL, Redis, Gunicorn, прокси Caddy и перенос счётчиков запускаются вместе. Миграции выполняет сервис `migrate`. Проект Compose и тома изолированы от локальной базы в `.env`. Тестовый HTTP-порт 18767 перенаправляет на HTTPS 18766.
+
+```bash
+docker compose config --quiet
+docker compose --profile ops up -d --build
+docker compose ps -a
+docker compose logs migrate
+docker compose exec web python manage.py import_portal_archive --offline
+docker compose exec web python manage.py grant_portal_admin
+docker compose exec -e SECURE_SSL_REDIRECT=0 -e ARENA_CACHE_PREFIX=srs2-tests web python manage.py test --noinput -v 2
+docker compose exec web python manage.py makemigrations --check --dry-run
+```
+
+`--offline` использует уже сохранённые фото и подставляет локальные плейсхолдеры для недостающих. Для согласованного вида скопируйте существующие медиа перед импортом. На новой БД команда открывает 16 публикаций, 13 клубов и 7 турниров редакционного архива. Повторный импорт сохраняет количество записей. Пароли тестового архива генерируются один раз в закрытом томе `demo-private`.
+
+```bash
+docker compose cp media/. web:/app/media/
+docker compose exec web python manage.py import_portal_archive --offline
+docker compose cp web:/demo-private/portal-accounts.json ./portal-demo-private.json
+chmod 600 ./portal-demo-private.json
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./arena-local-ca.crt
+```
+
+Откройте [HTTPS localhost](https://localhost:18766). Сертификат подписан локальным CA Caddy. Для браузера можно одобрить сертификат в тестовом профиле. Для команд используйте `--cacert arena-local-ca.crt`. Пользователь `ali_tablo`, редактор `aida_kort`, администратор `saule_desk`. В архиве есть связанные новости для команд Kairat и Astana. Для проверки прав входите под каждой ролью из отдельной сессии. Файл с тестовыми паролями храните локально.
+
+### API
+
+Все операции Word и фактические схемы полей указаны в [OpenAPI](docs/openapi.json). [Таблица защиты](docs/defense/matrix.tsv) связывает маршруты с тестами. Сессия Django и CSRF применяются к изменениям, аутентификации и регистрации. Получите `csrftoken` с `GET /api/`, передайте его заголовком `X-CSRFToken` вместе с cookies и HTTPS Referer. После входа токен обновится.
+
+```bash
+curl --cacert arena-local-ca.crt 'https://localhost:18766/api/articles/?kind=sport&discipline=tennis&page=1'
+curl --cacert arena-local-ca.crt --get --data-urlencode 'q=Кайрат' https://localhost:18766/api/search/
+python3 ops/demo_probe.py https://localhost:18766 http://localhost:18767 arena-local-ca.crt portal-demo-private.json
+```
+
+`GET /api/articles/{slug}/` принимает строковый slug, включая кириллицу и числовой slug. `PUT` и `DELETE` на этом уровне URL принимают числовой id статьи. Для API счёта используйте `PUT /api/matches/{id}/result/` с `score_home` и `score_away`. Общий поиск использует PostgreSQL FTS, весовые поля и GIN. Фильтр `category` и `tag` влияют на статьи, а `kind` и `discipline` также ограничивают каталоги.
+
+### Проверки эксплуатации
+
+- Для миграции наполненной базы восстановите её дамп в новый проект Compose, затем выполните `docker compose run --rm migrate` и `grant_portal_admin`. Внешние зависимости учебного стенда имитирует локальный Caddy, который отдаёт media из общего тома с HTTP Cache-Control. Производственную систему следует направить на отдельные хранилище и CDN.
+- Бэкап и минутный мониторинг включаются профилем `ops`. Для ручного снимка выполните `docker compose exec backup sh /usr/local/bin/arena-backup`. Проверяйте дамп через `pg_restore --list`, восстанавливайте в отдельную PostgreSQL и сверяйте контрольные запросы. Храните копию вне Docker-хоста, если нужно подтвердить RPO при отказе хоста.
+- Наблюдение длится, пока работает контейнер `monitor`. Месячный отчёт учитывает каждый минутный интервал и не выдаёт процент за неполный период. `docker compose exec monitor python /ops/availability.py --file /monitor/availability.jsonl report 2026-12`.
+- Нагрузку запускайте в отдельном проекте с отдельными портами и томами. Наполните его 20 000 синтетическими статьями через `docker compose exec -T -e ARENA_LOAD_FIXTURE=1 web python manage.py shell < ops/seed_load.py`, выполните `VACUUM ANALYZE articles_article`, затем `docker compose exec -T web python manage.py shell < ops/explain_search.py`. Профили `ops/load.py` принимают origin, вид нагрузки, RPS, длительность, CA и путь к JSON-результату.
+
 
 ## О проекте
 KZ Arena — учебный новостной портал о спорте и киберспорте Казахстана. Проект объединяет публичный сайт с лентой новостей и сущностями команд/турниров/матчей, роль Editor с dashboard для управления контентом, AJAX-интерактивы и JSON API без DRF.

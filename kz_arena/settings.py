@@ -139,6 +139,8 @@ if DB_ENGINE in {"postgres", "postgresql"}:
             "PASSWORD": db_password,
             "HOST": db_host,
             "PORT": db_port,
+            "CONN_MAX_AGE": _env_int("DB_CONN_MAX_AGE", 60),
+            "CONN_HEALTH_CHECKS": True,
         }
     }
 else:
@@ -262,3 +264,19 @@ CACHES = {
 }
 
 CSRF_FAILURE_VIEW = "api.middleware.csrf_failure"
+
+REDIS_URL = os.getenv("REDIS_URL", "").strip()
+if REDIS_URL:
+    CACHES["default"] = {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_URL,
+        "KEY_PREFIX": os.getenv("ARENA_CACHE_PREFIX", "kz-arena"),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            "IGNORE_EXCEPTIONS": True,
+            "SOCKET_CONNECT_TIMEOUT": 0.2,
+            "SOCKET_TIMEOUT": 0.3,
+        },
+    }
+
+TRUST_PROXY_IP = _env_bool("TRUST_PROXY_IP", False)

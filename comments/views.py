@@ -152,5 +152,6 @@ def comment_hide_view(request, pk):
     if not can_edit_articles(request.user):
         raise PermissionDenied
     comment = get_object_or_404(Comment.objects.select_related("article"), pk=pk)
-    Comment.objects.filter(pk=pk).update(is_approved=False)
+    comment.is_approved = False
+    comment.save(update_fields=["is_approved"])
     return redirect(comment.article.get_absolute_url())

@@ -34,8 +34,8 @@
           <li><a href="{% url 'matches:match_list' %}" class="{% if request.resolver_match.namespace == 'matches' %}is-active{% endif %}">Матчи</a></li>
           <li><a href="{% url 'core:about' %}" class="{% if request.resolver_match.namespace == 'core' and request.resolver_match.url_name == 'about' %}is-active{% endif %}">О проекте</a></li>
         </ul>
-        <form class="mast-search" method="get" action="{% url 'articles:news_list' %}" role="search">
-          <input type="search" name="q" placeholder="Поиск по новостям" aria-label="Поиск по новостям">
+        <form class="mast-search" method="get" action="{% url 'core:search' %}" role="search">
+          <input type="search" name="q" placeholder="Поиск по сайту" aria-label="Поиск по сайту">
           <button aria-label="Найти"><span aria-hidden="true"></span></button>
         </form>
 

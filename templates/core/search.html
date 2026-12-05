@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <h1>Поиск по сайту</h1>
+  <form class="filter-panel" method="get">
+    <label for="portal-query">Запрос</label>
+    <input class="filter-input" id="portal-query" type="search" name="q" value="{{ query }}" minlength="2" maxlength="200" required>
+    <button class="button" type="submit">Найти</button>
+  </form>
+  {% if results %}
+    <h2>Новости</h2>
+    <ul>{% for item in results.articles %}<li><a href="{% url 'articles:news_detail' item.slug %}">{{ item.title }}</a></li>{% empty %}<li>Совпадений нет</li>{% endfor %}</ul>
+    <h2>Команды и игроки</h2>
+    <ul>
+      {% for item in results.teams %}<li><a href="{% url 'teams:team_detail' item.slug %}">{{ item.name }}</a></li>{% endfor %}
+      {% for item in results.players %}<li><a href="{% url 'teams:player_detail' item.slug %}">{{ item.name }}</a></li>{% endfor %}
+      {% if not results.teams and not results.players %}<li>Совпадений нет</li>{% endif %}
+    </ul>
+    <h2>Турниры и матчи</h2>
+    <ul>
+      {% for item in results.tournaments %}<li><a href="{% url 'tournaments:tournament_detail' item.slug %}">{{ item.name }}</a></li>{% endfor %}
+      {% for item in results.matches %}<li><a href="{% url 'matches:match_detail' item.id %}">{{ item.title }}</a></li>{% endfor %}
+      {% if not results.tournaments and not results.matches %}<li>Совпадений нет</li>{% endif %}
+    </ul>
+  {% endif %}
+</section>
+{% endblock %}

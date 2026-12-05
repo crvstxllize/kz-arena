@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
+from django.templatetags.static import static
 from django.test import TestCase
 from django.urls import reverse
 
@@ -125,7 +126,7 @@ class TeamPublicPagesTests(TestCase):
         self.assertNotContains(response, "Extra Team 7")
         self.assertNotContains(response, "FC Astana")
         self.assertNotContains(response, "Kairat Almaty")
-        self.assertContains(response, "placeholders/news/cs2.svg")
+        self.assertContains(response, static("placeholders/news/cs2.svg"))
         self.assertNotContains(response, "demo-режима")
         self.assertNotContains(response, "Последнее обновление")
         self.assertNotContains(response, "Источник")
@@ -153,7 +154,7 @@ class TeamPublicPagesTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Extra Team 1")
-        self.assertContains(response, "placeholders/news/cs2.svg")
+        self.assertContains(response, static("placeholders/news/cs2.svg"))
 
 
 class TeamDashboardCrudTests(TestCase):

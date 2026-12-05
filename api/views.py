@@ -5,6 +5,7 @@ from django.db.models import Count, Q
 
 
 from articles.models import Article
+from articles.search import FILTERS, article_filters, global_results, match_articles
 from core.utils import get_public_name
 from taxonomy.models import Category, Tag
 from teams.models import Team
@@ -134,36 +135,15 @@ def articles_collection(request):
     if request.method == "GET":
         queryset = (
             Article.objects.filter(status=Article.STATUS_PUBLISHED)
+            .defer("search_vector", "content")
             .select_related("author", "author__profile")
             .prefetch_related("categories", "tags", "teams")
         )
 
+        queryset = article_filters(queryset, request.GET)
         q = request.GET.get("q", "").strip()
         if q:
-            queryset = queryset.filter(
-                Q(title__icontains=q)
-                | Q(excerpt__icontains=q)
-                | Q(content__icontains=q)
-                | Q(author__username__icontains=q)
-            )
-
-        category_slug = request.GET.get("category", "").strip()
-        if category_slug:
-            queryset = queryset.filter(categories__slug=category_slug)
-
-        tag_slug = request.GET.get("tag", "").strip()
-        if tag_slug:
-            queryset = queryset.filter(tags__slug=tag_slug)
-
-        kind = request.GET.get("kind", "").strip()
-        valid_kinds = {choice[0] for choice in Article.CONTENT_KIND_CHOICES}
-        if kind in valid_kinds:
-            queryset = queryset.filter(kind=kind)
-
-        discipline = request.GET.get("discipline", "").strip()
-        valid_disciplines = {choice[0] for choice in discipline_choices(Article.DISCIPLINE_CHOICES)}
-        if discipline in valid_disciplines:
-            queryset = queryset.filter(discipline=discipline)
+            queryset = match_articles(queryset, q)
 
         ordering = request.GET.get("ordering", "new").strip()
         if ordering == "popular":
@@ -171,8 +151,6 @@ def articles_collection(request):
         else:
             ordering = "new"
             queryset = queryset.order_by("-published_at", "-id")
-
-        queryset = queryset.distinct()
 
         try:
             page = int(request.GET.get("page", "1"))
@@ -468,23 +446,16 @@ def global_search(request):
             status=400,
         )
 
-    articles = (
-        Article.objects.filter(status=Article.STATUS_PUBLISHED)
-        .filter(Q(title__icontains=q) | Q(excerpt__icontains=q) | Q(content__icontains=q))
-        .order_by("-published_at")[:5]
-    )
-    teams = Team.objects.filter(is_active=True, name__icontains=q).order_by("name")[:5]
-    tournaments = public_tournaments().filter(name__icontains=q).order_by("-start_date")[:5]
-
-    return json_ok(
-        {
-            "articles": [{"title": article.title, "slug": article.slug} for article in articles],
-            "teams": [{"name": team.name, "slug": team.slug} for team in teams],
-            "tournaments": [
-                {"name": tournament.name, "slug": tournament.slug} for tournament in tournaments
-            ],
-        }
-    )
+    try:
+        page = int(request.GET.get("page", "1"))
+        if not 1 <= page <= 10000:
+            raise ValueError
+    except ValueError:
+        return json_error("validation_error", "Допустимая страница: от 1 до 10000.", status=400)
+    if len(q) > 200:
+        return json_error("validation_error", "Запрос слишком длинный.", status=400)
+    params = {field: request.GET.get(field, "").strip() for field in FILTERS}
+    return json_ok(global_results(q.casefold(), params, page))
 
 
 @ensure_csrf_cookie

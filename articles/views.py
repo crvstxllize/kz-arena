@@ -1,15 +1,18 @@
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, F, Q
+from django.db.models import Avg, Count, Exists, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 
 from comments.models import Comment
+from core.cache import cache_public_news
 from core.utils import get_public_name
 from interactions.models import ArticleRating, Favorite, Reaction, Subscription
 from taxonomy.models import Category, Tag
 from taxonomy.registry import discipline_choices
 
 from .models import Article
+from .search import article_filters, match_articles
+from .view_counts import record_view
 
 PUBLIC_NEWS_ORDERING = ("-published_at", "-created_at", "-id")
 PUBLIC_POPULAR_ORDERING = ("-views_count", "-published_at", "-created_at", "-id")
@@ -18,21 +21,18 @@ PUBLIC_POPULAR_ORDERING = ("-views_count", "-published_at", "-created_at", "-id"
 def _base_published_queryset():
     return (
         Article.objects.filter(status=Article.STATUS_PUBLISHED)
+        .defer("search_vector")
         .select_related("author", "author__profile")
         .prefetch_related("categories", "tags")
     )
-
-
-def _normalize_published_timestamps():
-    Article.sanitize_published_timestamps()
 
 
 def _order_public_news(queryset):
     return queryset.order_by(*PUBLIC_NEWS_ORDERING)
 
 
+@cache_public_news
 def news_list(request):
-    _normalize_published_timestamps()
     queryset = _base_published_queryset()
 
     q = request.GET.get("q", "").strip()
@@ -42,26 +42,9 @@ def news_list(request):
     tag_slug = request.GET.get("tag", "").strip()
     ordering = request.GET.get("ordering", "new").strip() or "new"
 
+    queryset = article_filters(queryset, request.GET)
     if q:
-        queryset = queryset.filter(
-            Q(title__icontains=q)
-            | Q(excerpt__icontains=q)
-            | Q(content__icontains=q)
-            | Q(author__username__icontains=q)
-        )
-
-    if kind in {Article.KIND_SPORT, Article.KIND_ESPORT}:
-        queryset = queryset.filter(kind=kind)
-
-    valid_disciplines = {choice[0] for choice in discipline_choices(Article.DISCIPLINE_CHOICES)}
-    if discipline in valid_disciplines:
-        queryset = queryset.filter(discipline=discipline)
-
-    if category_slug:
-        queryset = queryset.filter(categories__slug=category_slug)
-
-    if tag_slug:
-        queryset = queryset.filter(tags__slug=tag_slug)
+        queryset = match_articles(queryset, q)
 
     if ordering == "popular":
         queryset = queryset.order_by(*PUBLIC_POPULAR_ORDERING)
@@ -69,9 +52,7 @@ def news_list(request):
         ordering = "new"
         queryset = _order_public_news(queryset)
 
-    queryset = queryset.distinct()
-
-    paginator = Paginator(queryset, 9)
+    paginator = Paginator(queryset.defer("content"), 9)
     page_obj = paginator.get_page(request.GET.get("page"))
 
     query_params = request.GET.copy()
@@ -114,25 +95,26 @@ def news_list(request):
 
 
 def news_detail(request, slug):
-    _normalize_published_timestamps()
-    article = get_object_or_404(
-        _base_published_queryset(),
-        slug=slug,
-    )
-
-    view_key = f"viewed_article_{article.pk}"
+    item = get_object_or_404(Article.objects.only("id", "views_count"),
+                             status=Article.STATUS_PUBLISHED, slug=slug)
+    view_key = f"viewed_article_{item.pk}"
     if not request.session.get(view_key):
-        Article.objects.filter(pk=article.pk).update(views_count=F("views_count") + 1)
+        record_view(item)
         request.session[view_key] = True
-        article.refresh_from_db(fields=["views_count"])
+    return render_news_detail(request, slug)
+
+
+@cache_public_news
+def render_news_detail(request, slug):
+    article = get_object_or_404(_base_published_queryset(), slug=slug)
 
     related = _base_published_queryset().exclude(pk=article.pk)
     if article.discipline:
         related = related.filter(discipline=article.discipline)
     elif article.categories.exists():
-        related = related.filter(categories__in=article.categories.all())
+        related = related.filter(Exists(Article.categories.through.objects.filter(article_id=OuterRef("pk"), category__in=article.categories.all())))
 
-    related_items = _order_public_news(related.distinct())[:4]
+    related_items = _order_public_news(related.defer("content"))[:4]
 
     source_kind = request.GET.get("kind")
     desk = article.kind if source_kind == article.kind else None
@@ -214,7 +196,6 @@ def news_detail(request, slug):
 
 
 def news_search(request):
-    _normalize_published_timestamps()
     q = request.GET.get("q", "").strip()
     if not q:
         return JsonResponse({"ok": True, "data": {"results": []}})
@@ -225,13 +206,7 @@ def news_search(request):
     if scoped:
         queryset = queryset.filter(kind=kind)
     results = (
-        queryset
-        .filter(
-            Q(title__icontains=q)
-            | Q(excerpt__icontains=q)
-            | Q(content__icontains=q)
-            | Q(author__username__icontains=q)
-        )
+        match_articles(queryset, q)
         .order_by(*PUBLIC_NEWS_ORDERING)[:5]
     )
 

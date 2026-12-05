@@ -57,6 +57,7 @@ def tournament_detail(request, slug):
             status=Article.STATUS_PUBLISHED,
             discipline=tournament.discipline,
         )
+        .defer("content", "search_vector")
         .select_related("author")
         .prefetch_related("categories", "tags")
         .order_by("-published_at")[:4]
@@ -142,6 +143,7 @@ def match_detail(request, pk):
             status=Article.STATUS_PUBLISHED,
             discipline=match.discipline or (match.tournament.discipline if match.tournament_id else ""),
         )
+        .defer("content", "search_vector")
         .select_related("author")
         .prefetch_related("categories", "tags")
         .order_by("-published_at")[:4]

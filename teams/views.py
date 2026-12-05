@@ -128,6 +128,7 @@ def team_detail(request, slug):
             status=Article.STATUS_PUBLISHED,
             teams=team,
         )
+        .defer("content", "search_vector")
         .select_related("author")
         .prefetch_related("categories", "tags")
         .order_by("-published_at")[:4]

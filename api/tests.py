@@ -2,6 +2,7 @@ import json
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
@@ -47,9 +48,11 @@ class AppendixTests(TestCase):
 
     def setUp(self):
         self.covered = set()
-        self.sessions = {"public": Client(enforce_csrf_checks=True)}
+        client_id = f"test-{uuid4().hex}"
+        self.client_options = {"enforce_csrf_checks": True, "REMOTE_ADDR": client_id}
+        self.sessions = {"public": Client(**self.client_options)}
         for label, user in (("editor", self.editor), ("admin", self.admin), ("own", self.user), ("other", self.other)):
-            client = Client(enforce_csrf_checks=True)
+            client = Client(**self.client_options)
             client.force_login(user)
             self.sessions[label] = client
 
@@ -146,9 +149,9 @@ class AppendixTests(TestCase):
             "password1": PASSWORD, "password2": PASSWORD,
         }, contract="/api/auth/register/")
         self.assertTrue(User.objects.get(pk=registered["id"]).check_password(PASSWORD))
-        self.sessions["public"] = Client(enforce_csrf_checks=True)
+        self.sessions["public"] = Client(**self.client_options)
         hit("POST", "/api/auth/login/", 200, data={"username": "srs-reader", "password": PASSWORD}, contract="/api/auth/login/")
-        self.sessions["public"] = Client(enforce_csrf_checks=True)
+        self.sessions["public"] = Client(**self.client_options)
         hit("PATCH", f"/api/users/{self.other.pk}/role/", 403, role="own", data={"role": "editor"})
         hit("PATCH", f"/api/users/{self.other.pk}/role/", 200, role="admin", data={"role": "editor"}, contract="/api/users/{id}/role/")
         self.assertTrue(self.other.groups.filter(name="Editors").exists())

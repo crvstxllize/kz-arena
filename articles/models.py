@@ -2,6 +2,8 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVectorField
 from django.urls import reverse
 from django.utils import timezone
 
@@ -75,6 +77,7 @@ class Article(models.Model):
     published_at = models.DateTimeField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    search_vector = SearchVectorField(null=True, editable=False)
     views_count = models.PositiveIntegerField(default=0)
     is_featured = models.BooleanField(default=False)
 
@@ -83,6 +86,10 @@ class Article(models.Model):
     class Meta:
         ordering = ("-published_at", "-created_at")
         indexes = [
+            GinIndex(fields=["search_vector"], name="article_search_gin"),
+            models.Index(fields=["status", "-published_at", "-created_at", "-id"], name="article_public_order_idx"),
+            models.Index(fields=["status", "kind", "-published_at", "-created_at", "-id"], name="article_kind_order_idx"),
+            models.Index(fields=["status", "discipline", "-published_at", "-created_at", "-id"], name="article_discipline_order_idx"),
             models.Index(fields=["status", "-published_at"]),
             models.Index(fields=["kind", "discipline"]),
             models.Index(fields=["is_featured"]),
