@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load team_media %}
+{% block content %}
+<section class="section team-detail" data-card-reveal>
+  <div class="team-detail__header">
+    <div class="team-detail__logo-wrap"><img class="team-detail__logo" src="{{ player|player_photo_url }}" alt=""></div>
+    <div>
+      <h1>{{ player.name }}</h1>
+      <p><a href="{% url 'teams:team_detail' player.team.slug %}">{{ player.team.name }}</a> · {{ player.position }}</p>
+      {% if player.bio %}<p>{{ player.bio }}</p>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

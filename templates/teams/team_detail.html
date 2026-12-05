@@ -15,6 +15,14 @@
         {% if team.discipline %}<span class="news-pill">{{ team.get_discipline_display }}</span>{% endif %}
         <span>{{ team.country }}</span>
       </p>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'teams:subscription' team.slug %}">
+          {% csrf_token %}
+          <button class="button button--small button--secondary" type="submit" name="subscribed" value="{% if subscribed %}0{% else %}1{% endif %}">
+            {% if subscribed %}Отписаться{% else %}Подписаться на команду{% endif %}
+          </button>
+        </form>
+      {% endif %}
       <p>{% if team.description %}{{ team.description }}{% else %}Описание пока отсутствует.{% endif %}</p>
     </div>
   </div>
@@ -30,7 +38,7 @@
             <img src="{{ player|player_photo_url }}" alt="{{ player.name }}" class="team-roster__photo" loading="lazy">
           </div>
           <div class="team-roster__body" tabindex="0">
-            <h3 class="team-roster__name">{{ player.name }}</h3>
+            <h3 class="team-roster__name"><a href="{% url 'teams:player_detail' player.slug %}">{{ player.name }}</a></h3>
             {% if player.position %}
               <p class="team-roster__role">{{ player.position }}</p>
             {% endif %}
@@ -88,7 +96,7 @@
 </section>
 
 <section class="section section-all-news">
-  <div data-card-reveal class="section-head"><h2 class="section-title">Последние статьи по дисциплине</h2></div>
+  <div data-card-reveal class="section-head"><h2 class="section-title">Новости команды</h2></div>
   {% if related_articles %}
     <div class="news-grid news-grid--portal">
       {% for item in related_articles %}

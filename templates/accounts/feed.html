@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+  <div class="section-head"><h1>Моя лента</h1></div>
+  {% if items %}
+    <div class="edition-grid">
+      {% for item in items %}{% include "includes/news_card.html" %}{% endfor %}
+    </div>
+  {% else %}
+    <p>Здесь появятся новости команд, на которые вы подписаны.</p>
+    <a class="button button--secondary" href="{% url 'teams:team_list' %}">Команды</a>
+  {% endif %}
+</section>
+{% endblock %}

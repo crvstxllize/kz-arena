@@ -7,6 +7,7 @@ from comments.models import Comment
 from core.utils import get_public_name
 from interactions.models import ArticleRating, Favorite, Reaction, Subscription
 from taxonomy.models import Category, Tag
+from taxonomy.registry import discipline_choices
 
 from .models import Article
 
@@ -52,7 +53,7 @@ def news_list(request):
     if kind in {Article.KIND_SPORT, Article.KIND_ESPORT}:
         queryset = queryset.filter(kind=kind)
 
-    valid_disciplines = {choice[0] for choice in Article.DISCIPLINE_CHOICES}
+    valid_disciplines = {choice[0] for choice in discipline_choices(Article.DISCIPLINE_CHOICES)}
     if discipline in valid_disciplines:
         queryset = queryset.filter(discipline=discipline)
 
@@ -102,6 +103,7 @@ def news_list(request):
             "categories": Category.objects.order_by("name"),
             "tags": Tag.objects.order_by("name"),
             "current_filters": current_filters,
+            "discipline_choices": discipline_choices(Article.DISCIPLINE_CHOICES),
             "pagination_query": pagination_query,
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},

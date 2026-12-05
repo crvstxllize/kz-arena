@@ -1,9 +1,17 @@
-﻿import json
+import json
+from datetime import timedelta
 from functools import wraps
 
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
+from django.utils import timezone
+
+from accounts.roles import can_edit_articles
 from django.views.decorators.http import require_GET, require_POST
 
 from articles.models import Article
@@ -22,7 +30,8 @@ def _json_ok(data=None, status=200):
 
 def _parse_json_body(request):
     try:
-        return json.loads(request.body.decode("utf-8") or "{}")
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+        return payload if isinstance(payload, dict) else None
     except (json.JSONDecodeError, UnicodeDecodeError):
         return None
 
@@ -39,13 +48,17 @@ def _auth_required_json(view_func):
 
 @require_POST
 @_auth_required_json
+@transaction.atomic
 def comment_add_view(request):
     payload = _parse_json_body(request)
     if payload is None:
         return _json_error("Некорректный JSON")
 
     article_id = payload.get("article_id")
-    text = (payload.get("text") or "").strip()
+    text = payload.get("text")
+    if not isinstance(text, str):
+        return _json_error("Комментарий должен быть строкой.")
+    text = text.strip()
 
     if not text:
         return _json_error("Комментарий не может быть пустым")
@@ -53,6 +66,8 @@ def comment_add_view(request):
         return _json_error("Комментарий слишком длинный")
 
     article = get_object_or_404(Article, pk=article_id, status=Article.STATUS_PUBLISHED)
+    if comment_limit_reached(request.user):
+        return _json_error("Слишком много комментариев. Повторите через минуту.", status=429)
     comment = Comment.objects.create(
         article=article,
         user=request.user,
@@ -124,3 +139,18 @@ def comment_list_view(request):
             "html": html,
         }
     )
+
+def comment_limit_reached(user):
+    # All comment writers acquire the same lock in their write transaction.
+    User.objects.select_for_update().get(pk=user.pk)
+    return Comment.objects.filter(user=user, created_at__gte=timezone.now() - timedelta(minutes=1)).count() >= 5
+
+
+@login_required
+@require_POST
+def comment_hide_view(request, pk):
+    if not can_edit_articles(request.user):
+        raise PermissionDenied
+    comment = get_object_or_404(Comment.objects.select_related("article"), pk=pk)
+    Comment.objects.filter(pk=pk).update(is_approved=False)
+    return redirect(comment.article.get_absolute_url())

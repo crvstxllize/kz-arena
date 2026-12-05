@@ -1,4 +1,4 @@
-﻿from django.contrib import messages
+from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordChangeView
@@ -257,3 +257,8 @@ class AccountPasswordChangeView(PasswordChangeView):
     def form_valid(self, form):
         messages.success(self.request, "Пароль успешно изменен.")
         return super().form_valid(form)
+
+@login_required
+def feed_view(request):
+    from articles.services import personal_feed
+    return render(request, "accounts/feed.html", {"page_title": "Моя лента", "items": personal_feed(request.user)})

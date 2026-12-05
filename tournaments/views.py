@@ -1,3 +1,4 @@
+from taxonomy.registry import discipline_choices
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 
@@ -15,7 +16,7 @@ def tournament_list(request):
     if kind in {Tournament.KIND_SPORT, Tournament.KIND_ESPORT}:
         queryset = queryset.filter(kind=kind)
 
-    valid_disciplines = {choice[0] for choice in Tournament.DISCIPLINE_CHOICES}
+    valid_disciplines = {choice[0] for choice in discipline_choices(Tournament.DISCIPLINE_CHOICES)}
     if discipline in valid_disciplines:
         queryset = queryset.filter(discipline=discipline)
 
@@ -37,7 +38,7 @@ def tournament_list(request):
                 "discipline": discipline,
             },
             "pagination_query": query_params.urlencode(),
-            "discipline_choices": Tournament.DISCIPLINE_CHOICES,
+            "discipline_choices": discipline_choices(Tournament.DISCIPLINE_CHOICES),
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},
                 {"label": "Турниры", "url": None},
@@ -91,7 +92,7 @@ def match_list(request):
     if category in {Tournament.KIND_SPORT, Tournament.KIND_ESPORT}:
         queryset = queryset.filter(kind=category)
 
-    valid_disciplines = {choice[0] for choice in Tournament.DISCIPLINE_CHOICES}
+    valid_disciplines = {choice[0] for choice in discipline_choices(Tournament.DISCIPLINE_CHOICES)}
     if discipline in valid_disciplines:
         queryset = queryset.filter(discipline=discipline)
 
@@ -120,7 +121,7 @@ def match_list(request):
                 "discipline": discipline,
                 "status": status,
             },
-            "discipline_choices": Tournament.DISCIPLINE_CHOICES,
+            "discipline_choices": discipline_choices(Tournament.DISCIPLINE_CHOICES),
             "status_choices": Match.STATUS_CHOICES,
             "breadcrumbs": [
                 {"label": "Главная", "url": "core:home"},

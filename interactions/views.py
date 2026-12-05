@@ -1,6 +1,8 @@
-﻿import json
+import json
 from functools import wraps
 
+from django.contrib.auth.models import User
+from django.db import transaction
 from django.db.models import Avg, Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
@@ -23,7 +25,8 @@ def _json_ok(data=None, status=200):
 
 def _parse_json_body(request):
     try:
-        return json.loads(request.body.decode("utf-8") or "{}")
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+        return payload if isinstance(payload, dict) else None
     except (json.JSONDecodeError, UnicodeDecodeError):
         return None
 
@@ -63,7 +66,9 @@ def _rating_stats(article_id):
 
 @require_POST
 @_auth_required_json
+@transaction.atomic
 def react_view(request):
+    User.objects.select_for_update().get(pk=request.user.pk)
     payload = _parse_json_body(request)
     if payload is None:
         return _json_error("Некорректный JSON")
@@ -104,7 +109,9 @@ def react_view(request):
 
 @require_POST
 @_auth_required_json
+@transaction.atomic
 def favorite_toggle_view(request):
+    User.objects.select_for_update().get(pk=request.user.pk)
     payload = _parse_json_body(request)
     if payload is None:
         return _json_error("Некорректный JSON")
@@ -132,7 +139,9 @@ def favorite_toggle_view(request):
 
 @require_POST
 @_auth_required_json
+@transaction.atomic
 def subscribe_toggle_view(request):
+    User.objects.select_for_update().get(pk=request.user.pk)
     payload = _parse_json_body(request)
     if payload is None:
         return _json_error("Некорректный JSON")
@@ -165,7 +174,9 @@ def subscribe_toggle_view(request):
 
 @require_POST
 @_auth_required_json
+@transaction.atomic
 def rate_view(request):
+    User.objects.select_for_update().get(pk=request.user.pk)
     payload = _parse_json_body(request)
     if payload is None:
         return _json_error("Некорректный JSON")

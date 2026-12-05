@@ -6,6 +6,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.utils import generate_unique_slug
+from taxonomy.fields import DisciplineCodeField
+from taxonomy.registry import discipline_choices
 
 
 class Article(models.Model):
@@ -55,7 +57,11 @@ class Article(models.Model):
     excerpt = models.TextField(blank=True)
     content = models.TextField()
     kind = models.CharField(max_length=20, choices=CONTENT_KIND_CHOICES)
-    discipline = models.CharField(max_length=20, choices=DISCIPLINE_CHOICES, blank=True)
+    discipline = DisciplineCodeField(max_length=20, blank=True)
+
+    def get_discipline_display(self):
+        names = dict(discipline_choices(self.DISCIPLINE_CHOICES, include_inactive=True))
+        return names.get(self.discipline, self.discipline)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_DRAFT)
     cover = models.ImageField(upload_to="covers/", blank=True, null=True)
     author = models.ForeignKey(
@@ -65,6 +71,7 @@ class Article(models.Model):
     )
     categories = models.ManyToManyField("taxonomy.Category", blank=True, related_name="articles")
     tags = models.ManyToManyField("taxonomy.Tag", blank=True, related_name="articles")
+    teams = models.ManyToManyField("teams.Team", through="ArticleTeam", blank=True, related_name="articles")
     published_at = models.DateTimeField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -137,3 +144,14 @@ class MediaAsset(models.Model):
 
     def __str__(self):
         return f"Asset for {self.article.title}"
+
+
+class ArticleTeam(models.Model):
+    article = models.ForeignKey(Article, on_delete=models.CASCADE)
+    team = models.ForeignKey("teams.Team", on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["article", "team"], name="unique_article_team")
+        ]
+        indexes = [models.Index(fields=["team", "article"], name="article_team_lookup_idx")]

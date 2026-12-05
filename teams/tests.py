@@ -29,21 +29,25 @@ class TeamPublicPagesTests(TestCase):
             is_manual=False,
             is_active=True,
         )
-        Team.objects.create(
+        Team.objects.update_or_create(
             name="NOVAQ",
-            kind=Team.KIND_ESPORT,
-            discipline=Team.DISCIPLINE_CS2,
-            description="Основной состав по CS2.",
-            is_manual=False,
-            is_active=True,
+            defaults=dict(
+                kind=Team.KIND_ESPORT,
+                discipline=Team.DISCIPLINE_CS2,
+                description="Основной состав по CS2.",
+                is_manual=False,
+                is_active=True,
+            ),
         )
-        Team.objects.create(
+        Team.objects.update_or_create(
             name="Golden Barys",
-            kind=Team.KIND_ESPORT,
-            discipline=Team.DISCIPLINE_DOTA2,
-            description="Основной состав по Dota 2.",
-            is_manual=False,
-            is_active=True,
+            defaults=dict(
+                kind=Team.KIND_ESPORT,
+                discipline=Team.DISCIPLINE_DOTA2,
+                description="Основной состав по Dota 2.",
+                is_manual=False,
+                is_active=True,
+            ),
         )
         example_teams = []
         for index in range(1, 8):
@@ -53,6 +57,7 @@ class TeamPublicPagesTests(TestCase):
                     kind=Team.KIND_ESPORT if index % 2 else Team.KIND_SPORT,
                     discipline=Team.DISCIPLINE_CS2 if index % 2 else Team.DISCIPLINE_BASKETBALL,
                     description=f"Витринная команда {index}.",
+                    is_example=True,
                     is_manual=False,
                     is_active=True,
                 )
@@ -67,13 +72,15 @@ class TeamPublicPagesTests(TestCase):
                 position="Игрок",
                 bio="Тестовый игрок.",
             )
-        Team.objects.create(
+        Team.objects.update_or_create(
             name="FC Astana",
-            kind=Team.KIND_SPORT,
-            discipline=Team.DISCIPLINE_FOOTBALL,
-            description="Пустой дубликат без состава.",
-            is_manual=False,
-            is_active=True,
+            defaults=dict(
+                kind=Team.KIND_SPORT,
+                discipline=Team.DISCIPLINE_FOOTBALL,
+                description="Пустой дубликат без состава.",
+                is_manual=False,
+                is_active=True,
+            ),
         )
         Team.objects.create(
             name="Kairat Almaty",
@@ -113,8 +120,8 @@ class TeamPublicPagesTests(TestCase):
         self.assertContains(response, "Astana")
         self.assertContains(response, "NOVAQ")
         self.assertContains(response, "Golden Barys")
-        self.assertContains(response, "Пример: Extra Team 1")
-        self.assertContains(response, "Пример: Extra Team 6")
+        self.assertContains(response, "Extra Team 1")
+        self.assertContains(response, "Extra Team 6")
         self.assertNotContains(response, "Extra Team 7")
         self.assertNotContains(response, "FC Astana")
         self.assertNotContains(response, "Kairat Almaty")
@@ -139,13 +146,13 @@ class TeamPublicPagesTests(TestCase):
         self.assertNotContains(response, "demo")
         self.assertNotContains(response, "https://example.com/external-team-source")
 
-    def test_example_team_detail_shows_prefixed_name_and_discipline_placeholder(self):
+    def test_example_team_detail_shows_name_and_discipline_placeholder(self):
         example_team = Team.objects.get(name="Extra Team 1")
 
         response = self.client.get(reverse("teams:team_detail", args=[example_team.slug]))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Пример: Extra Team 1")
+        self.assertContains(response, "Extra Team 1")
         self.assertContains(response, "placeholders/news/cs2.svg")
 
 
@@ -154,14 +161,16 @@ class TeamDashboardCrudTests(TestCase):
         editors_group, _ = Group.objects.get_or_create(name="Editors")
         self.user = User.objects.create_user(username="editor", password="pass12345")
         self.user.groups.add(editors_group)
-        self.team = Team.objects.create(
+        self.team, _ = Team.objects.update_or_create(
             name="Golden Barys",
-            kind=Team.KIND_ESPORT,
-            discipline=Team.DISCIPLINE_DOTA2,
-            description="Старое описание.",
-            source_url="https://example.com/golden-barys",
-            is_manual=False,
-            is_active=True,
+            defaults=dict(
+                kind=Team.KIND_ESPORT,
+                discipline=Team.DISCIPLINE_DOTA2,
+                description="Старое описание.",
+                source_url="https://example.com/golden-barys",
+                is_manual=False,
+                is_active=True,
+            ),
         )
 
     def test_dashboard_can_edit_legacy_team_and_persist_changes_in_db(self):

@@ -1,4 +1,4 @@
-﻿{% load user_display %}
+{% load user_display user_groups %}
 <article class="comment-item" data-comment-id="{{ comment.id }}">
   <header class="comment-item__header">
     <strong>{{ comment.user|public_name }}</strong>
@@ -9,6 +9,12 @@
   {% if user.is_authenticated %}
     {% if user.is_staff or user.id == comment.user_id %}
       <button type="button" class="button button--small button--danger js-comment-delete" data-comment-id="{{ comment.id }}">Удалить</button>
+    {% endif %}
+    {% if user.is_staff or user|has_group:"Editors" %}
+      <form method="post" action="{% url 'comments:hide' comment.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="button button--small button--secondary">Скрыть</button>
+      </form>
     {% endif %}
   {% endif %}
 </article>
