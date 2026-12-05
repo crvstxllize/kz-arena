@@ -1,0 +1,1 @@
+articles=20016 avg_content_bytes=10982 table_bytes=181600256

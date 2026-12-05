@@ -116,6 +116,10 @@ class AppendixTests(TestCase):
                 address = path + f"{pk}/"
                 if spec.owner and spec.read == "own":
                     hit("GET", address, 403, role="other")
+                    hit("PUT", address, 403, role="other", data=updates[resource])
+                    hit("DELETE", address, 403, role="other")
+                if spec.read != "public":
+                    hit("GET", path, 401)
                 items = hit("GET", path, 200, role=spec.read, contract=path)["items"]
                 self.assertIn(pk, [item["id"] for item in items])
                 hit("GET", address, 200, role=spec.read, contract=detail)

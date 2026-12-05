@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-05T20:02:59.884944+00:00",
+  "profile": "search",
+  "requested_rps": 6.5,
+  "scheduled_seconds": 30,
+  "elapsed_seconds": 29.885,
+  "completed_rps": 6.525,
+  "requests": 195,
+  "codes": {
+    "200": 195
+  },
+  "5xx_pct": 0.0,
+  "headers_ms": {
+    "50": 24.63,
+    "95": 39.0,
+    "99": 60.86
+  },
+  "response_ms": {
+    "50": 24.71,
+    "95": 39.18,
+    "99": 61.02
+  },
+  "from_scheduled_ms": {
+    "50": 27.03,
+    "95": 42.15,
+    "99": 62.14
+  },
+  "mix": {
+    "/api/search/": 195
+  },
+  "by_route_ms": {}
+}

@@ -1,0 +1,9 @@
+NAME                     IMAGE                 COMMAND                  SERVICE    CREATED          STATUS                     PORTS
+kz-srs2-dev-backup-1     postgres:16-alpine    "docker-entrypoint.s…"   backup     10 minutes ago   Up 10 minutes              5432/tcp
+kz-srs2-dev-migrate-1    kz-srs2-dev-migrate   "python manage.py mi…"   migrate    2 minutes ago    Exited (0) 2 minutes ago
+kz-srs2-dev-monitor-1    python:3.12-slim      "/bin/sh -ec 'until …"   monitor    10 minutes ago   Up 10 minutes
+kz-srs2-dev-postgres-1   postgres:16-alpine    "docker-entrypoint.s…"   postgres   24 minutes ago   Up 23 minutes (healthy)    5432/tcp
+kz-srs2-dev-proxy-1      caddy:2-alpine        "caddy run --config …"   proxy      6 minutes ago    Up 6 minutes               127.0.0.1:18767->80/tcp, 127.0.0.1:18766->443/tcp
+kz-srs2-dev-redis-1      redis:7-alpine        "docker-entrypoint.s…"   redis      24 minutes ago   Up 23 minutes (healthy)    6379/tcp
+kz-srs2-dev-views-1      kz-srs2-dev-views     "python manage.py fl…"   views      2 minutes ago    Up 2 minutes
+kz-srs2-dev-web-1        kz-srs2-dev-web       "gunicorn kz_arena.w…"   web        2 minutes ago    Up 2 minutes

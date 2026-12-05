@@ -1,0 +1,128 @@
+{
+  "browser": "158.0.8127.108",
+  "utc": "2026-12-05T20:02:18.262Z",
+  "p95LoadMs": 316.8999999985099,
+  "p95CardSettledMs": 891.8999999985099,
+  "records": [
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 377,
+      "response": 99.19999999552965,
+      "cardSettled": 1095.8999999985099
+    },
+    {
+      "path": "/news/",
+      "load": 73.29999999701977,
+      "response": 50,
+      "cardSettled": 891.8999999985099
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 52,
+      "response": 32.399999998509884,
+      "cardSettled": 762
+    },
+    {
+      "path": "/news/",
+      "load": 52.100000001490116,
+      "response": 33.79999999701977,
+      "cardSettled": 871.7999999970198
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 315.29999999701977,
+      "response": 51.399999998509884,
+      "cardSettled": 712.5999999940395
+    },
+    {
+      "path": "/news/",
+      "load": 79.89999999850988,
+      "response": 66.39999999850988,
+      "cardSettled": 873.3000000044703
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 36.399999998509884,
+      "response": 22.399999998509884,
+      "cardSettled": 728
+    },
+    {
+      "path": "/news/",
+      "load": 31.5,
+      "response": 15.899999998509884,
+      "cardSettled": 827.8999999985099
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 193.89999999850988,
+      "response": 21.600000001490116,
+      "cardSettled": 678.2999999970198
+    },
+    {
+      "path": "/news/",
+      "load": 32,
+      "response": 19.799999997019768,
+      "cardSettled": 827
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 32.399999998509884,
+      "response": 21.600000001490116,
+      "cardSettled": 713.6000000014901
+    },
+    {
+      "path": "/news/",
+      "load": 40,
+      "response": 23.5,
+      "cardSettled": 861.1999999955297
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 276.70000000298023,
+      "response": 46.30000000447035,
+      "cardSettled": 724.3000000044703
+    },
+    {
+      "path": "/news/",
+      "load": 32.100000001490116,
+      "response": 18.899999998509884,
+      "cardSettled": 825.7000000029802
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 37.5,
+      "response": 23.299999997019768,
+      "cardSettled": 760.2999999970198
+    },
+    {
+      "path": "/news/",
+      "load": 50.099999994039536,
+      "response": 31.399999998509884,
+      "cardSettled": 842
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 316.8999999985099,
+      "response": 21.200000002980232,
+      "cardSettled": 679.8999999985099
+    },
+    {
+      "path": "/news/",
+      "load": 69.5,
+      "response": 55.79999999701977,
+      "cardSettled": 860.2000000029802
+    },
+    {
+      "path": "/news/arena-archive-singapore/",
+      "load": 113.89999999850988,
+      "response": 91.30000000447035,
+      "cardSettled": 826.8000000044703
+    },
+    {
+      "path": "/news/",
+      "load": 47.400000005960464,
+      "response": 25.700000002980232,
+      "cardSettled": 842.2000000029802
+    }
+  ]
+}
