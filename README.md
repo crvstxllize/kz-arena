@@ -2,7 +2,10 @@
 
 ## СРС №2 — запуск на Mac
 
-Нужны Docker Desktop и Docker Compose v2. PostgreSQL, Redis, Gunicorn, прокси Caddy и перенос счётчиков запускаются вместе. Миграции выполняет сервис `migrate`. Проект Compose и тома изолированы от локальной базы в `.env`. Тестовый HTTP-порт 18767 перенаправляет на HTTPS 18766.
+Нужны Docker Desktop и Docker Compose v2. PostgreSQL, Redis, Gunicorn, прокси Caddy и перенос счётчиков запускаются вместе. Миграции выполняет сервис `migrate`. Проект Compose и тома изолированы от локальной базы в `.env`.
+
+- `18766` — [адрес по умолчанию при новом запуске](https://localhost:18766). Тестовый HTTP-порт `18767` перенаправляет на этот адрес.
+- `18770` — [текущий демонстрационный стенд](https://localhost:18770), запущенный как проект Compose `kz-srs2-clean`.
 
 ```bash
 docker compose config --quiet
@@ -25,11 +28,11 @@ chmod 600 ./portal-demo-private.json
 docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./arena-local-ca.crt
 ```
 
-Откройте [HTTPS localhost](https://localhost:18766). Сертификат подписан локальным CA Caddy. Для браузера можно одобрить сертификат в тестовом профиле. Для команд используйте `--cacert arena-local-ca.crt`. Пользователь `ali_tablo`, редактор `aida_kort`, администратор `saule_desk`. В архиве есть связанные новости для команд Kairat и Astana. Для проверки прав входите под каждой ролью из отдельной сессии. Файл с тестовыми паролями храните локально.
+Откройте HTTPS-адрес нужного стенда. Сертификат подписан локальным CA Caddy. Для браузера можно одобрить сертификат в тестовом профиле. Для команд используйте `--cacert arena-local-ca.crt`. Пользователь `ali_tablo`, редактор `aida_kort`, администратор `saule_desk`. В архиве есть связанные новости для команд Kairat и Astana. Для проверки прав входите под каждой ролью из отдельной сессии. Файл с тестовыми паролями храните локально.
 
 ### API
 
-Все операции Word и фактические схемы полей указаны в [OpenAPI](docs/openapi.json). [Таблица защиты](docs/defense/matrix.tsv) связывает маршруты с тестами. Сессия Django и CSRF применяются к изменениям, аутентификации и регистрации. Получите `csrftoken` с `GET /api/`, передайте его заголовком `X-CSRFToken` вместе с cookies и HTTPS Referer. После входа токен обновится.
+Все операции Word и фактические схемы полей указаны в [OpenAPI](docs/openapi.json). [Матрица 92 API-контрактов](docs/defense/api-matrix.tsv) указывает подтверждающий тест для каждой пары. [Таблица защиты](docs/defense/matrix.tsv) включает также FR и NFR. Сессия Django и CSRF применяются к изменениям, аутентификации и регистрации. Получите `csrftoken` с `GET /api/`, передайте его заголовком `X-CSRFToken` вместе с cookies и HTTPS Referer. После входа токен обновится.
 
 ```bash
 curl --cacert arena-local-ca.crt 'https://localhost:18766/api/articles/?kind=sport&discipline=tennis&page=1'
