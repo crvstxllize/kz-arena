@@ -3,13 +3,14 @@ from django.shortcuts import get_object_or_404, render
 
 from articles.models import Article
 
+from .catalog import public_matches, public_tournaments
 from .models import Match, Tournament
 
 
 def tournament_list(request):
     kind = request.GET.get("kind", "").strip()
     discipline = request.GET.get("discipline", "").strip()
-    queryset = Tournament.objects.prefetch_related("matches").order_by("-start_date", "-created_at")
+    queryset = public_tournaments().prefetch_related("matches").order_by("-start_date", "-created_at")
 
     if kind in {Tournament.KIND_SPORT, Tournament.KIND_ESPORT}:
         queryset = queryset.filter(kind=kind)
@@ -46,7 +47,7 @@ def tournament_list(request):
 
 
 def tournament_detail(request, slug):
-    tournament = get_object_or_404(Tournament, slug=slug)
+    tournament = get_object_or_404(public_tournaments(), slug=slug)
 
     matches = tournament.matches.select_related("home_team", "away_team").order_by("start_datetime")
 
@@ -81,7 +82,7 @@ def tournament_detail(request, slug):
 
 
 def match_list(request):
-    queryset = Match.objects.select_related("home_team", "away_team", "tournament")
+    queryset = public_matches().select_related("home_team", "away_team", "tournament")
 
     category = request.GET.get("category", request.GET.get("kind", "")).strip()
     discipline = request.GET.get("discipline", "").strip()
@@ -131,7 +132,7 @@ def match_list(request):
 
 def match_detail(request, pk):
     match = get_object_or_404(
-        Match.objects.select_related("home_team", "away_team", "tournament"),
+        public_matches().select_related("home_team", "away_team", "tournament"),
         pk=pk,
     )
 
@@ -152,6 +153,7 @@ def match_detail(request, pk):
         "tournaments/match_detail.html",
         {
             "match": match,
+            "guest_teams": [side for side in (match.home_team, match.away_team) if side.is_guest],
             "related_articles": related_articles,
             "page_title": str(match),
             "page_description": "Детальная информация о матче.",

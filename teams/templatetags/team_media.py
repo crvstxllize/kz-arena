@@ -2,7 +2,7 @@ from django import template
 from django.templatetags.static import static
 
 from teams.assets import resolve_team_logo_asset
-from teams.models import Team
+from django.core.files.storage import default_storage
 
 register = template.Library()
 
@@ -23,12 +23,6 @@ TEAM_PLACEHOLDER_BY_DISCIPLINE = {
 
 @register.filter(name="team_logo_url")
 def team_logo_url(team):
-    if getattr(team, "is_example", False):
-        discipline = getattr(team, "discipline", "") or ""
-        return static(
-            TEAM_PLACEHOLDER_BY_DISCIPLINE.get(discipline, "placeholders/news/default.svg")
-        )
-
     logo = getattr(team, "logo", None)
     if logo and getattr(logo, "name", ""):
         try:
@@ -36,6 +30,12 @@ def team_logo_url(team):
                 return logo.url
         except Exception:
             pass
+
+    if getattr(team, "is_example", False):
+        discipline = getattr(team, "discipline", "") or ""
+        return static(
+            TEAM_PLACEHOLDER_BY_DISCIPLINE.get(discipline, "placeholders/news/default.svg")
+        )
 
     mapped = resolve_team_logo_asset(getattr(team, "name", ""))
     if mapped:
@@ -53,3 +53,21 @@ def player_photo_url(player):
         except Exception:
             pass
     return static("placeholders/players/default.svg")
+
+
+@register.filter
+def tournament_crest(tournament):
+    if tournament and tournament.slug.startswith("arena-series-"):
+        path = f"portal-archive/crests/{tournament.slug}.png"
+        if default_storage.exists(path):
+            return default_storage.url(path)
+    return ""
+
+
+@register.filter
+def fixture_crest(match):
+    if match and match.tournament_id and match.tournament.slug.startswith("arena-series-"):
+        path = f"portal-archive/fixtures/{match.pk}.png"
+        if default_storage.exists(path):
+            return default_storage.url(path)
+    return ""

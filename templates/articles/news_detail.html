@@ -2,7 +2,7 @@
 {% load news_media news_text %}
 
 {% block content %}
-<article
+<article data-card-reveal
   class="section news-detail"
   data-article-id="{{ article.id }}"
   data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}"
@@ -82,7 +82,7 @@
       <section class="news-actions" aria-label="Действия с новостью">
         <div class="news-actions__row">
           {% if copy.source %}
-            <p class="news-detail__source">{{ copy.source|linebreaksbr }}</p>
+            <p class="news-detail__source">{{ copy.source|urlizetrunc:55|linebreaksbr }}</p>
           {% endif %}
           <div class="news-actions__group">
             {% if primary_category %}
@@ -167,7 +167,7 @@
   </div>
 </article>
 
-<section class="section comments-block" aria-labelledby="comments-title">
+<section data-card-reveal class="section comments-block" aria-labelledby="comments-title">
   <div class="section-head">
     <h2 id="comments-title" class="section-title">Комментарии (<span data-comments-count>{{ comments_count }}</span>)</h2>
   </div>
@@ -189,7 +189,7 @@
 </section>
 
 <section class="section section-all-news">
-  <div class="section-head">
+  <div data-card-reveal class="section-head">
     <h2 class="section-title">Похожие новости</h2>
     <div class="news-strip-controls" aria-hidden="true">
       <button type="button" class="news-strip-control" data-strip-prev aria-label="Прокрутить похожие новости влево">‹</button>

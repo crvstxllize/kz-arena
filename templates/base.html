@@ -23,9 +23,16 @@
         theme = stored;
       }
       root.setAttribute("data-theme", theme);
+      if (window.IntersectionObserver && Element.prototype.animate &&
+          !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        root.classList.add("cards-loading");
+        // Release the server-rendered cards if the deferred script fails to start.
+        window.setTimeout(function () { root.classList.remove("cards-loading"); }, 1600);
+      }
     })();
   </script>
-  <link rel="stylesheet" href="{% static 'css/editorial.css' %}?v=65">
+  <link rel="stylesheet" href="{% static 'css/editorial.css' %}?v=75">
+  <script src="{% static 'js/main.js' %}?v=18" defer></script>
 </head>
 <body class="page-{% if request.resolver_match.namespace %}{{ request.resolver_match.namespace }}{% else %}site{% endif %}-{{ request.resolver_match.url_name|default:'index' }}">
   <a class="skip-link" href="#main-content">Перейти к контенту</a>
@@ -33,7 +40,7 @@
 
   <main id="main-content" class="container">
     {% include "includes/breadcrumbs.html" %}
-    {% include "includes/messages.html" %}
+    {% block page_messages %}{% include "includes/messages.html" %}{% endblock %}
     {% block content %}{% endblock %}
   </main>
 
@@ -44,6 +51,5 @@
     {% endif %}
   {% endwith %}
   {% include "includes/toasts.html" %}
-  <script src="{% static 'js/main.js' %}?v=14" defer></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from articles.models import Article
+from tournaments.catalog import public_matches
 from tournaments.models import Match
 
 from .models import Team
@@ -35,7 +36,8 @@ def _featured_team_rank(team):
 
 
 def _decorate_team(team):
-    team.display_name = f"Пример: {team.name}" if team.is_example else team.name
+    team.display_name = team.name
+    team.illustrated_roster = any(player.slug.startswith("arena-cast-") for player in team.players.all())
     return team
 
 
@@ -103,7 +105,7 @@ def team_detail(request, slug):
     team_name = (team.name or "").strip()
 
     upcoming_matches = (
-        Match.objects.filter(
+        public_matches().filter(
             Q(status=Match.STATUS_UPCOMING),
             Q(start_datetime__gte=now),
             Q(home_team=team)

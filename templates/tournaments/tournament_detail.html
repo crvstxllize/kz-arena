@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 
+{% load team_media %}
 {% block content %}
-<section class="section">
+<section data-card-reveal class="section">
   <h1>{{ tournament.name }}</h1>
   <p class="news-card__meta">
-    <span class="news-pill">{{ tournament.get_kind_display }}</span>
+    {% with emblem=tournament|tournament_crest %}{% if emblem %}<img src="{{ emblem }}" alt="" width="22" height="22" style="object-fit:contain">{% endif %}{% endwith %}
+              <span class="news-pill">{{ tournament.get_kind_display }}</span>
     {% if tournament.discipline %}<span class="news-pill">{{ tournament.get_discipline_display }}</span>{% endif %}
-    {% if tournament.is_example %}<span class="news-pill">Пример</span>{% endif %}
     <span>{{ tournament.get_status_display }}</span>
     <span>{{ tournament.start_date|date:"d.m.Y" }} - {{ tournament.end_date|date:"d.m.Y" }}</span>
     {% if tournament.city %}<span>{{ tournament.city }}</span>{% endif %}
@@ -16,7 +17,7 @@
 </section>
 
 <section class="section">
-  <div class="section-head"><h2 class="section-title">Матчи турнира</h2></div>
+  <div data-card-reveal class="section-head"><h2 class="section-title">Матчи турнира</h2></div>
   {% if matches %}
     <div class="matches-list tournament-matches">
       {% for match in matches %}
@@ -29,7 +30,7 @@
 </section>
 
 <section class="section section-all-news">
-  <div class="section-head"><h2 class="section-title">Статьи по дисциплине</h2></div>
+  <div data-card-reveal class="section-head"><h2 class="section-title">Статьи по дисциплине</h2></div>
   {% if related_articles %}
     <div class="news-grid news-grid--portal">
       {% for item in related_articles %}

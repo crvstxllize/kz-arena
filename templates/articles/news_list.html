@@ -3,7 +3,7 @@
 {% block content %}
 <section class="news-hub">
   <header class="edition-head"><h1>{{ page_title }}</h1><span class="edition-rule"></span></header>
-  <section class="section section-filters section-filters--wide" aria-label="Фильтры новостей">
+  <section data-card-reveal class="section section-filters section-filters--wide" aria-label="Фильтры новостей">
     <form method="get" class="filter-panel desk-filters" id="news-filters-form" data-news-filters>
       {% if section_kind %}<input type="hidden" name="kind" value="{{ section_kind }}">{% endif %}
       <div class="desk-filter-options">
@@ -67,7 +67,7 @@
   </section>
 
   <section class="catalog-results">
-    <div class="section-head">
+    <div data-card-reveal class="section-head">
       <h2 class="section-title">Публикации</h2>
     </div>
 

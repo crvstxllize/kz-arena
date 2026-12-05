@@ -3,9 +3,9 @@
 
 {% block content %}
 <section class="profile-layout">
-  <article class="auth-card profile-card">
+  <article data-card-reveal class="auth-card profile-card">
     <h1>Профиль</h1>
-    <dl class="profile-details">
+    <dl class="profile-details" tabindex="0" aria-label="Данные профиля">
       <div>
         <dt>Логин</dt>
         <dd>{{ user.username }}</dd>
@@ -38,7 +38,7 @@
     </div>
   </article>
 
-  <article class="auth-card profile-card">
+  <article data-card-reveal class="auth-card profile-card">
     <h2>Мои действия</h2>
 
     <dl class="profile-counts">
@@ -52,36 +52,38 @@
       </div>
     </dl>
 
-    <div class="profile-activity">
-      <h3>Последние избранные новости</h3>
-      {% if recent_favorites %}
-        <ul class="profile-list">
-          {% for favorite in recent_favorites %}
-            <li>
-              <a href="{{ favorite.article.get_absolute_url }}">{{ favorite.article.title }}</a>
-              <time datetime="{{ favorite.created_at|date:'c' }}">{{ favorite.created_at|date:"d.m.Y H:i" }}</time>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="muted">Пока нет добавлений в избранное.</p>
-      {% endif %}
-    </div>
+    <div class="profile-history" role="region" aria-label="История действий" tabindex="0">
+      <div class="profile-activity">
+        <h3>Последние избранные новости</h3>
+        {% if recent_favorites %}
+          <ul class="profile-list">
+            {% for favorite in recent_favorites %}
+              <li>
+                <a href="{{ favorite.article.get_absolute_url }}">{{ favorite.article.title }}</a>
+                <time datetime="{{ favorite.created_at|date:'c' }}">{{ favorite.created_at|date:"d.m.Y H:i" }}</time>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">Пока нет добавлений в избранное.</p>
+        {% endif %}
+      </div>
 
-    <div class="profile-activity">
-      <h3>Последние комментарии</h3>
-      {% if recent_comments %}
-        <ul class="profile-list">
-          {% for comment in recent_comments %}
-            <li>
-              <a href="{{ comment.article.get_absolute_url }}">{{ comment.article.title }}</a>
-              <span class="muted">{{ comment.text|truncatechars:80 }}</span>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="muted">Пока нет комментариев.</p>
-      {% endif %}
+      <div class="profile-activity">
+        <h3>Последние комментарии</h3>
+        {% if recent_comments %}
+          <ul class="profile-list">
+            {% for comment in recent_comments %}
+              <li>
+                <a href="{{ comment.article.get_absolute_url }}">{{ comment.article.title }}</a>
+                <span class="muted">{{ comment.text }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">Пока нет комментариев.</p>
+        {% endif %}
+      </div>
     </div>
   </article>
 </section>

@@ -46,7 +46,7 @@
       <select class="filter-select" id="example" name="example">
         <option value="">Все</option>
         <option value="real" {% if current_filters.example == "real" %}selected{% endif %}>Реальные</option>
-        <option value="only" {% if current_filters.example == "only" %}selected{% endif %}>Примеры</option>
+        <option value="only" {% if current_filters.example == "only" %}selected{% endif %}>Демонстрационные</option>
       </select>
     </div>
     <div class="filter-field">
@@ -91,8 +91,7 @@
           {% for match in page_obj.object_list %}
             <tr>
               <td>
-                <a href="{% url 'matches:match_detail' match.pk %}" target="_blank" rel="noopener">{{ match.participants_display }}</a>
-                {% if match.is_example %}<span class="news-pill">Пример</span>{% endif %}
+                {% if match.on_site %}<a href="{% url 'matches:match_detail' match.pk %}" target="_blank" rel="noopener">{{ match.participants_display }}</a>{% else %}{{ match.participants_display }}{% endif %}
               </td>
               <td>{{ match.get_kind_display }}</td>
               <td>{{ match.get_discipline_display|default:"-" }}</td>

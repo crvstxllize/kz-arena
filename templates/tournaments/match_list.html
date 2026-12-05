@@ -3,11 +3,8 @@
 
 {% block content %}
 <header class="edition-head"><h1>{{ page_title }}</h1><span class="edition-rule"></span></header>
-<section class="section section-filters" aria-label="Фильтры матчей">
-  <p>Ближайшие встречи, live-статусы и результаты матчей KZ Arena из базы данных проекта.</p>
-  <div class="message message--warning tournament-notice" role="status">
-    Раздел работает в тестовом режиме и скоро вступит в действие.
-  </div>
+<section data-card-reveal class="section section-filters" aria-label="Фильтры матчей">
+  <p>Расписание ближайших встреч и результаты сыгранных матчей.</p>
 
   <form method="get" class="filter-panel news-filters tournament-filters match-center-filters" aria-label="Фильтры матчей">
     <div class="filter-group matches-filters__chips" role="radiogroup" aria-label="Тип матчей">
@@ -50,7 +47,7 @@
   {% if page_obj.object_list %}
     {% if live_matches %}
     <article>
-      <h2 class="matches-group__title">Сейчас</h2>
+      <h2 data-card-reveal class="matches-group__title">Сейчас</h2>
       <div class="matches-list">
         {% for match in live_matches %}
           {% include "tournaments/partials/match_card.html" with match=match %}
@@ -61,7 +58,7 @@
 
     {% if upcoming_matches %}
     <article>
-      <h2 class="matches-group__title">Ближайшие</h2>
+      <h2 data-card-reveal class="matches-group__title">Ближайшие</h2>
       <div class="matches-list">
         {% for match in upcoming_matches %}
           {% include "tournaments/partials/match_card.html" with match=match %}
@@ -72,7 +69,7 @@
 
     {% if finished_matches %}
     <article>
-      <h2 class="matches-group__title">Завершенные</h2>
+      <h2 data-card-reveal class="matches-group__title">Завершенные</h2>
       <div class="matches-list">
         {% for match in finished_matches %}
           {% include "tournaments/partials/match_card.html" with match=match %}

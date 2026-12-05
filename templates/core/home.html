@@ -4,8 +4,8 @@
 <div class="edition-head"><h1 class="edition-title">Главное</h1><span class="edition-rule"></span></div>
 <div class="front-grid">
   {% if main_featured %}
-  <a class="lead-story" href="{{ main_featured.get_absolute_url }}">
-    <img src="{{ main_featured|news_image }}" data-fallback-src="{{ main_featured|news_placeholder }}" onerror="this.onerror=null;this.src=this.dataset.fallbackSrc" alt="" fetchpriority="high">
+  <a data-card-reveal class="lead-story" href="{{ main_featured.get_absolute_url }}">
+    <img src="{{ main_featured|news_preview }}" data-fallback-src="{{ main_featured|news_placeholder }}" onerror="this.onerror=null;this.src=this.dataset.fallbackSrc" alt="" fetchpriority="high">
     <div class="lead-copy">
       <div class="story-meta"><span>{{ main_featured.get_discipline_display|default:main_featured.get_kind_display }}</span> <time>{{ main_featured.publication_date_for_display|date:"d.m.Y" }}</time></div>
       <h2>{{ main_featured.title }}</h2>
@@ -13,7 +13,7 @@
     </div>
   </a>
   {% else %}<p>Публикации скоро появятся.</p>{% endif %}
-  <aside class="scores">
+  <aside data-card-reveal class="scores">
     <div class="scores-head"><h2>Матч-центр</h2><a href="{% url 'matches:match_list' %}">Все матчи ↗</a></div>
     {% for match in match_items %}
     <a class="fixture" href="{% url 'matches:match_detail' match.pk %}">
@@ -26,7 +26,7 @@
   </aside>
 </div>
 <section class="front-news">
-  <div class="edition-head"><h2>Свежие новости</h2><span class="edition-rule"></span><a href="{% url 'articles:news_list' %}">Вся лента ↗</a></div>
+  <div data-card-reveal class="edition-head"><h2>Свежие новости</h2><span class="edition-rule"></span><a href="{% url 'articles:news_list' %}">Вся лента ↗</a></div>
   <div class="edition-grid">{% for item in latest_news %}{% include "includes/news_card.html" with item=item %}{% empty %}<p>Свежих новостей пока нет.</p>{% endfor %}</div>
 </section>
 {% endblock %}

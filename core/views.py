@@ -1,7 +1,10 @@
+from itertools import chain
+
 from django.utils import timezone
 from django.shortcuts import render
 
 from articles.models import Article
+from tournaments.catalog import public_matches
 from tournaments.models import Match
 
 PUBLIC_NEWS_ORDERING = ("-published_at", "-created_at", "-id")
@@ -20,11 +23,19 @@ def home(request):
         or published.order_by(*PUBLIC_NEWS_ORDERING).first()
     )
 
-    matches = Match.objects.select_related("home_team", "away_team", "tournament")
+    matches = public_matches().select_related("home_team", "away_team", "tournament")
     upcoming = matches.filter(status=Match.STATUS_UPCOMING, start_datetime__gte=timezone.now())
     recent = matches.filter(status=Match.STATUS_FINISHED).order_by("-start_datetime", "-pk")
-    match_items = list(upcoming.order_by("start_datetime", "pk")[:3])
-    match_items.extend(recent[:3 - len(match_items)])
+    match_items = []
+    shown_teams = set()
+    for match in chain(upcoming.order_by("start_datetime", "pk").iterator(), recent.iterator()):
+        pair = (match.home_team_id, match.away_team_id)
+        if shown_teams.intersection(pair):
+            continue
+        shown_teams.update(pair)
+        match_items.append(match)
+        if len(match_items) == 3:
+            break
 
     latest_qs = published.order_by(*PUBLIC_NEWS_ORDERING)
     if main_featured:

@@ -2,7 +2,7 @@
 {% load team_media %}
 
 {% block content %}
-<section class="section team-detail">
+<section data-card-reveal class="section team-detail">
   <div class="team-detail__header">
     <div class="team-detail__logo-wrap">
       <img src="{{ team|team_logo_url }}" alt="{{ team.display_name|default:team.name }}" class="team-detail__logo">
@@ -13,7 +13,6 @@
       <p class="news-card__meta">
         <span class="news-pill">{{ team.get_kind_display }}</span>
         {% if team.discipline %}<span class="news-pill">{{ team.get_discipline_display }}</span>{% endif %}
-        {% if team.is_example %}<span class="news-pill">Пример</span>{% endif %}
         <span>{{ team.country }}</span>
       </p>
       <p>{% if team.description %}{{ team.description }}{% else %}Описание пока отсутствует.{% endif %}</p>
@@ -22,15 +21,15 @@
 </section>
 
 <section class="section">
-  <div class="section-head"><h2 class="section-title">Состав команды</h2></div>
+  <div data-card-reveal class="section-head"><h2 class="section-title">Состав команды{% if team.illustrated_roster %} · вымышленные игроки{% endif %}</h2></div>
   {% if team.players.all %}
-    <div class="team-roster" aria-label="Состав {{ team.name }}">
+    <div class="team-roster{% if team.illustrated_roster %} team-roster--illustrated{% endif %}" aria-label="Состав {{ team.name }}">
       {% for player in team.players.all %}
-        <article class="team-roster__card">
+        <article data-card-reveal class="team-roster__card">
           <div class="team-roster__photo-wrap">
             <img src="{{ player|player_photo_url }}" alt="{{ player.name }}" class="team-roster__photo" loading="lazy">
           </div>
-          <div class="team-roster__body">
+          <div class="team-roster__body" tabindex="0">
             <h3 class="team-roster__name">{{ player.name }}</h3>
             {% if player.position %}
               <p class="team-roster__role">{{ player.position }}</p>
@@ -45,11 +44,11 @@
 </section>
 
 <section class="section">
-  <div class="section-head"><h2 class="section-title">Ближайшие матчи</h2></div>
+  <div data-card-reveal class="section-head"><h2 class="section-title">Ближайшие матчи</h2></div>
   {% if upcoming_matches %}
     <div class="team-upcoming-matches" aria-label="Ближайшие матчи {{ team.name }}">
       {% for match in upcoming_matches %}
-        <article class="team-upcoming-match">
+        <article data-card-reveal class="team-upcoming-match">
           <div class="team-upcoming-match__date">
             <span class="team-upcoming-match__day">{{ match.start_datetime|date:"d.m" }}</span>
             <span class="team-upcoming-match__time">{{ match.start_datetime|date:"H:i" }}</span>
@@ -60,7 +59,6 @@
               <span class="news-pill">{{ match.get_kind_display }}</span>
               {% if match.discipline %}<span class="news-pill">{{ match.get_discipline_display }}</span>{% endif %}
               <span class="news-pill">{{ match.get_status_display }}</span>
-              {% if match.is_example %}<span class="news-pill">Пример</span>{% endif %}
             </div>
 
             <h3 class="team-upcoming-match__title">
@@ -90,7 +88,7 @@
 </section>
 
 <section class="section section-all-news">
-  <div class="section-head"><h2 class="section-title">Последние статьи по дисциплине</h2></div>
+  <div data-card-reveal class="section-head"><h2 class="section-title">Последние статьи по дисциплине</h2></div>
   {% if related_articles %}
     <div class="news-grid news-grid--portal">
       {% for item in related_articles %}

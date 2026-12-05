@@ -2,17 +2,17 @@
 
 {% load team_media %}
 {% block content %}
-<section class="section">
+<section data-card-reveal class="section">
   <h1>{{ page_title }}</h1>
   <div class="scoreboard">
-    <a href="{% url 'teams:team_detail' match.home_team.slug %}"><img src="{{ match.home_team|team_logo_url }}" alt="">{{ match.home_team.name }}</a>
+    <a {% if match.home_team.is_active %}href="{% url 'teams:team_detail' match.home_team.slug %}"{% endif %}><img src="{{ match.home_team|team_logo_url }}" alt="">{{ match.home_team.name }}</a>
     <strong>{{ match.score_display|default:"—" }}</strong>
-    <a href="{% url 'teams:team_detail' match.away_team.slug %}"><img src="{{ match.away_team|team_logo_url }}" alt="">{{ match.away_team.name }}</a>
+    <a {% if match.away_team.is_active %}href="{% url 'teams:team_detail' match.away_team.slug %}"{% endif %}><img src="{{ match.away_team|team_logo_url }}" alt="">{{ match.away_team.name }}</a>
   </div>
   <p class="news-card__meta">
-    <span class="news-pill">{{ match.get_kind_display }}</span>
+    {% with emblem=match|fixture_crest %}{% if emblem %}<img src="{{ emblem }}" alt="" width="40" height="22" style="object-fit:contain">{% endif %}{% endwith %}
+              <span class="news-pill">{{ match.get_kind_display }}</span>
     {% if match.discipline %}<span class="news-pill">{{ match.get_discipline_display }}</span>{% endif %}
-    {% if match.is_example %}<span class="news-pill">Пример</span>{% endif %}
     <span>{{ match.start_datetime|date:"d.m.Y H:i" }}</span>
     <span>{{ match.get_status_display }}</span>
   </p>
@@ -24,6 +24,10 @@
     </p>
   {% endif %}
 
+  {% for guest in guest_teams %}
+    <h2>{{ guest.name }} · {{ guest.country }}</h2>
+    <p>Состав: {% for player in guest.players.all %}{{ player.name }} ({{ player.position|lower }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+  {% endfor %}
   {% if match.location_display %}
     <p>{{ match.location_display }}</p>
   {% endif %}
@@ -32,7 +36,7 @@
 </section>
 
 <section class="section section-all-news">
-  <div class="section-head"><h2 class="section-title">Статьи по дисциплине</h2></div>
+  <div data-card-reveal class="section-head"><h2 class="section-title">Статьи по дисциплине</h2></div>
   {% if related_articles %}
     <div class="news-grid news-grid--portal">
       {% for item in related_articles %}

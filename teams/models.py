@@ -64,6 +64,10 @@ class Team(models.Model):
             self.slug = generate_unique_slug(self, self.name)
         super().save(*args, **kwargs)
 
+    @property
+    def is_guest(self):
+        return self.slug.startswith("guest-")
+
     def __str__(self):
         return self.name
 

@@ -5,20 +5,20 @@
   <div class="about-content">
     <p class="about-intro">KZ-arena собирает новости спорта и киберспорта Казахстана. Здесь можно следить за любимыми командами, смотреть расписание турниров и узнавать результаты матчей.</p>
     <div class="about-grid">
-      <section class="section">
+      <section data-card-reveal class="section">
         <h2>Новости</h2><p>Читайте материалы редакции, сохраняйте статьи в избранном и подписывайтесь на рубрики.</p>
         <nav aria-label="Новости"><a href="{% url 'articles:news_list' %}">Открыть ленту →</a></nav>
       </section>
-      <section class="section">
+      <section data-card-reveal class="section">
         <h2>Команды и турниры</h2><p>Знакомьтесь с составами команд и находите соревнования по своей дисциплине.</p>
         <nav aria-label="Справочники"><a href="{% url 'teams:team_list' %}">Команды →</a><a href="{% url 'tournaments:tournament_list' %}">Турниры →</a></nav>
       </section>
-      <section class="section">
+      <section data-card-reveal class="section">
         <h2>Матчи и результаты</h2><p>Проверяйте время ближайших встреч и итоговый счёт сыгранных матчей.</p>
         <nav aria-label="Матчи"><a href="{% url 'matches:match_list' %}">Перейти к матчам →</a></nav>
       </section>
     </div>
-    <section class="about-author"><h2>Об авторе</h2><p>Nurserik, студент Satbayev University, создал KZ Arena как индивидуальный учебный проект. Часть материалов и данных служит для демонстрации возможностей платформы.</p></section>
+    <section data-card-reveal class="about-author"><h2>Об авторе</h2><p>Nurserik, студент Satbayev University, создал KZ Arena как индивидуальный учебный проект. Новостной архив с 2023 года опирается на источники, указанные в публикациях. Обложки — тематические фотографии. ФИО и рисованные портреты игроков придуманы для проекта, в том числе на страницах реальных клубов. Часть команд, турниры, матчи и активность читателей демонстрационные. Все совпадения вымышленных персонажей с реальными людьми случайны. Торговые марки принадлежат их владельцам.</p></section>
   </div>
 </article>
 {% endblock %}

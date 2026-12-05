@@ -1,12 +1,10 @@
 ﻿{% extends "base.html" %}
 
+{% load team_media %}
 {% block content %}
 <header class="edition-head"><h1>{{ page_title }}</h1><span class="edition-rule"></span></header>
-<section class="section section-filters" aria-label="Фильтры турниров">
+<section data-card-reveal class="section section-filters" aria-label="Фильтры турниров">
   <p>Календарь и статус текущих и предстоящих турниров.</p>
-  <div class="message message--warning tournament-notice" role="status">
-    Раздел работает в тестовом режиме и скоро вступит в действие.
-  </div>
 
   <form method="get" class="filter-panel news-filters tournament-filters">
     <div class="filter-group" role="radiogroup" aria-label="Тип турниров">
@@ -39,18 +37,18 @@
   {% if page_obj.object_list %}
     <div class="edition-grid">
       {% for tournament in page_obj.object_list %}
-        <article class="entity-card entity-card--plain{% if tournament.status == 'finished' %} entity-card--finished{% endif %}">
+        <article data-card-reveal class="entity-card entity-card--plain{% if tournament.status == 'finished' %} entity-card--finished{% endif %}">
           <div class="entity-card__body">
             <div class="news-card__meta">
+              {% with emblem=tournament|tournament_crest %}{% if emblem %}<img src="{{ emblem }}" alt="" width="22" height="22" style="object-fit:contain">{% endif %}{% endwith %}
               <span class="news-pill">{{ tournament.get_kind_display }}</span>
               {% if tournament.discipline %}<span class="news-pill">{{ tournament.get_discipline_display }}</span>{% endif %}
-              {% if tournament.is_example %}<span class="news-pill">Пример</span>{% endif %}
               <span>{{ tournament.get_status_display }}</span>
               <span>{{ tournament.matches_count_label }}: {{ tournament.display_matches_count }}</span>
             </div>
             <h3 class="news-card__title"><a href="{% url 'tournaments:tournament_detail' tournament.slug %}">{{ tournament.name }}</a></h3>
-            <p class="news-card__excerpt">{{ tournament.start_date|date:"d.m.Y" }} - {{ tournament.end_date|date:"d.m.Y" }}{% if tournament.city %} · {{ tournament.city }}{% endif %}{% if tournament.venue %} · {{ tournament.venue }}{% endif %}</p>
-            {% if tournament.description %}<p class="news-card__excerpt">{{ tournament.description }}</p>{% endif %}
+            <p class="news-card__excerpt entity-card__schedule">{{ tournament.start_date|date:"d.m.Y" }} - {{ tournament.end_date|date:"d.m.Y" }}{% if tournament.city %} · {{ tournament.city }}{% endif %}{% if tournament.venue %} · {{ tournament.venue }}{% endif %}</p>
+            {% if tournament.description %}<p class="news-card__excerpt entity-card__description">{{ tournament.description }}</p>{% endif %}
           </div>
         </article>
       {% endfor %}

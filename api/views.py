@@ -5,6 +5,7 @@ from articles.models import Article
 from core.utils import get_public_name
 from taxonomy.models import Category, Tag
 from teams.models import Team
+from tournaments.catalog import public_tournaments
 from tournaments.models import Tournament
 
 from .decorators import is_editor_or_staff, require_role_editor
@@ -362,7 +363,7 @@ def teams_list(request):
     if request.method != "GET":
         return _method_not_allowed()
 
-    queryset = Team.objects.annotate(players_count=Count("players"))
+    queryset = Team.objects.filter(is_active=True).annotate(players_count=Count("players"))
 
     kind = request.GET.get("kind", "").strip()
     valid_kinds = {choice[0] for choice in Team.CONTENT_KIND_CHOICES}
@@ -395,7 +396,7 @@ def tournaments_list(request):
     if request.method != "GET":
         return _method_not_allowed()
 
-    queryset = Tournament.objects.annotate(matches_count=Count("matches"))
+    queryset = public_tournaments().annotate(matches_count_db=Count("matches"))
 
     kind = request.GET.get("kind", "").strip()
     valid_kinds = {choice[0] for choice in Tournament.CONTENT_KIND_CHOICES}
@@ -417,7 +418,7 @@ def tournaments_list(request):
             "start_date": tournament.start_date.isoformat() if tournament.start_date else None,
             "end_date": tournament.end_date.isoformat() if tournament.end_date else None,
             "location": tournament.location,
-            "matches_count": tournament.matches_count,
+            "matches_count": tournament.matches_count_db,
         }
         for tournament in queryset.order_by("-start_date")
     ]
@@ -442,8 +443,8 @@ def global_search(request):
         .filter(Q(title__icontains=q) | Q(excerpt__icontains=q) | Q(content__icontains=q))
         .order_by("-published_at")[:5]
     )
-    teams = Team.objects.filter(name__icontains=q).order_by("name")[:5]
-    tournaments = Tournament.objects.filter(name__icontains=q).order_by("-start_date")[:5]
+    teams = Team.objects.filter(is_active=True, name__icontains=q).order_by("name")[:5]
+    tournaments = public_tournaments().filter(name__icontains=q).order_by("-start_date")[:5]
 
     return json_ok(
         {

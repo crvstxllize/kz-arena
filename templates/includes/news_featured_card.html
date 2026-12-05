@@ -1,5 +1,5 @@
 ﻿{% load static %}
-<article class="news-featured news-featured-card" data-kind="{{ item.kind|default:'sport' }}" data-discipline="{{ item.discipline|default:'' }}">
+<article data-card-reveal class="news-featured news-featured-card" data-kind="{{ item.kind|default:'sport' }}" data-discipline="{{ item.discipline|default:'' }}">
   <a href="{{ item.get_absolute_url }}" class="news-featured__media" aria-label="Открыть новость: {{ item.title }}">
     {% include "includes/news_cover.html" with item=item image_class="news-featured__image" placeholder_class="news-cover-placeholder news-cover-placeholder--featured" %}
   </a>

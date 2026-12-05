@@ -1,6 +1,6 @@
 {% load news_media %}
 <img
-  src="{{ item|news_image }}"
+  src="{{ item|news_preview }}"
   data-fallback-src="{{ item|news_placeholder }}"
   onerror="this.onerror=null;this.src=this.dataset.fallbackSrc;"
   alt="{{ item.title }}"

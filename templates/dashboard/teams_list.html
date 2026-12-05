@@ -56,7 +56,7 @@
           {% for team in page_obj.object_list %}
             <tr>
               <td>
-                <a href="{% url 'teams:team_detail' team.slug %}" target="_blank" rel="noopener">{{ team.name }}</a>
+                {% if team.is_active %}<a href="{% url 'teams:team_detail' team.slug %}" target="_blank" rel="noopener">{{ team.name }}</a>{% else %}{{ team.name }}{% endif %}
               </td>
               <td>{{ team.get_kind_display }}</td>
               <td>{{ team.get_discipline_display|default:"-" }}</td>

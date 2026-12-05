@@ -1,5 +1,5 @@
 {% load team_media %}
-<article class="match-card match-card--{{ match.status }}">
+<article data-card-reveal class="match-card match-card--{{ match.status }}">
   <div class="match-meta">
     <time datetime="{{ match.start_datetime|date:'c' }}" class="match-meta__date">{{ match.start_datetime|date:"d.m.Y" }}</time>
     <span class="match-meta__time">{{ match.start_datetime|date:"H:i" }}</span>
@@ -13,8 +13,8 @@
 
   <div class="match-teams">
     {% with score=match.score_display %}
-      {% if score or match.status == 'upcoming' %}
-        <p class="score{% if match.status == 'live' %} score--live{% endif %}">{{ score|default:"0:0"|cut:" " }}</p>
+      {% if score %}
+        <p class="score{% if match.status == 'live' %} score--live{% endif %}">{{ score|cut:" " }}</p>
       {% endif %}
     {% endwith %}
     <a class="match-teams__link" href="{% url 'matches:match_detail' match.id %}">
@@ -34,9 +34,9 @@
 
   <div class="match-side">
     <div class="match-side__chips">
-      <span class="news-pill">{{ match.get_kind_display }}</span>
+      {% with emblem=match|fixture_crest %}{% if emblem %}<img src="{{ emblem }}" alt="" width="40" height="22" style="object-fit:contain">{% endif %}{% endwith %}
+              <span class="news-pill">{{ match.get_kind_display }}</span>
       {% if match.discipline %}<span class="news-pill">{{ match.get_discipline_display }}</span>{% endif %}
-      {% if match.is_example %}<span class="news-pill">Пример</span>{% endif %}
     </div>
     <span class="badge badge--{{ match.status }}">
       {% if match.status == 'live' %}<span class="badge__dot" aria-hidden="true"></span>{% endif %}
