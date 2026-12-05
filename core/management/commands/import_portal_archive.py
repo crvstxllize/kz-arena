@@ -32,7 +32,7 @@ def stamp(day, hour=13):
 
 
 def local_credentials():
-    directory = settings.BASE_DIR / ".private"
+    directory = Path(os.environ.get("PORTAL_CREDENTIAL_DIR", settings.BASE_DIR / ".private"))
     directory.mkdir(mode=0o700, exist_ok=True)
     path = directory / "portal-accounts.json"
     if not path.exists():
@@ -134,6 +134,10 @@ def clubs():
             art = settings.BASE_DIR / "static/teams/logos" / filename
         else:
             art = media.ART / (("barys" if slug == "golden-barys" else art_key) + ".png")
+        existing = Team.objects.filter(slug=slug).first() or Team.objects.filter(name=name).first()
+        if existing and existing.slug != slug:
+            existing.slug = slug
+            existing.save(update_fields=["slug"])
         team, _ = Team.objects.update_or_create(slug=slug, defaults=dict(
             name=name, city=city, description=description, discipline=discipline,
             country="Россия" if slug == "golden-barys" else "Казахстан",

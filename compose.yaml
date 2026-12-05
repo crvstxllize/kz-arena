@@ -1,0 +1,77 @@
+name: kz-arena-srs2
+x-django: &django
+  build: .
+  environment:
+    SECRET_KEY: ${ARENA_SECRET_KEY:-local-compose-srs2-key-not-for-deployment}
+    ENV_NAME: prod
+    DEBUG: "0"
+    USE_HTTPS: "1"
+    SECURE_SSL_REDIRECT: "1"
+    SERVE_MEDIA: "0"
+    ALLOWED_HOSTS: localhost,127.0.0.1,web
+    CSRF_TRUSTED_ORIGINS: https://localhost:${ARENA_PORT:-18766},https://127.0.0.1:${ARENA_PORT:-18766}
+    DB_ENGINE: postgres
+    DB_HOST: postgres
+    DB_NAME: arena
+    DB_USER: arena
+    DB_PASSWORD: ${ARENA_DB_PASSWORD:-local-compose-arena}
+    REDIS_URL: redis://redis:6379/0
+    PORTAL_CREDENTIAL_DIR: /demo-private
+  volumes:
+    - media:/app/media
+    - demo-private:/demo-private
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: arena
+      POSTGRES_USER: arena
+      POSTGRES_PASSWORD: ${ARENA_DB_PASSWORD:-local-compose-arena}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arena -d arena"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *django
+    command: ["python", "manage.py", "migrate", "--noinput"]
+  web:
+    <<: *django
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1:${ARENA_PORT:-18766}:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy-data:/data
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  redis-data:
+  media:
+  demo-private:
+  caddy-data:
